@@ -948,6 +948,8 @@ export function Workbench() {
                 {t(saveStatus)}
               </span>
             </div>
+          </div>
+          <div className="header-actions">
             <FileMenu
               onNew={() => {
                 const p = blank();
@@ -958,8 +960,38 @@ export function Workbench() {
               onOpen={() => projectInput.current?.click()}
               onSave={saveFile}
             />
+            <Button
+              variant="ghost"
+              className="new-photo-button"
+              title={t("New from photo")}
+              aria-label={t("New from photo")}
+              disabled={busy || !ready}
+              onClick={() => newPhotoInput.current?.click()}
+            >
+              <ImagePlus size={15} />
+              <span className="full-label">{t("New from photo")}</span>
+              <span className="short-label" aria-hidden="true">
+                {t("Photo")}
+              </span>
+            </Button>
+            <Button
+              variant="ghost"
+              className="preset-command"
+              onClick={(event) => openDialog("presets", event.currentTarget)}
+            >
+              <Grid2X2 size={15} />
+              {t("Presets")}
+            </Button>
+            <Button
+              variant="default"
+              className="export-command"
+              onClick={(event) => openDialog("export", event.currentTarget)}
+            >
+              <Download size={15} />
+              {t("Export")}
+            </Button>
           </div>
-          <div className="header-actions">
+          <div className="workspace-tools">
             <div className="history-tools">
               <ToolButton
                 title={t("Undo")}
@@ -976,43 +1008,11 @@ export function Workbench() {
                 <Redo2 size={17} />
               </ToolButton>
             </div>
-            <div className="creation-tools">
-              <Button
-                variant="ghost"
-                className="new-photo-button"
-                title={t("New from photo")}
-                aria-label={t("New from photo")}
-                disabled={busy || !ready}
-                onClick={() => newPhotoInput.current?.click()}
-              >
-                <ImagePlus size={15} />
-                <span className="full-label">{t("New from photo")}</span>
-                <span className="short-label" aria-hidden="true">
-                  {t("Photo")}
-                </span>
-              </Button>
-              <Button
-                variant="ghost"
-                className="preset-command"
-                onClick={(event) => openDialog("presets", event.currentTarget)}
-              >
-                <Grid2X2 size={15} />
-                {t("Presets")}
-              </Button>
+            <div className="toolbar-preferences">
+              <ThemeMenu />
+              <LanguageMenu />
             </div>
           </div>
-          <div className="toolbar-preferences">
-            <ThemeMenu />
-            <LanguageMenu />
-          </div>
-          <Button
-            variant="default"
-            className="export-command"
-            onClick={(event) => openDialog("export", event.currentTarget)}
-          >
-            <Download size={15} />
-            {t("Export")}
-          </Button>
         </header>
         <div
           className={`main-layout ${showLayers ? "with-layers" : ""} ${showInspector ? "with-inspector" : ""}`}

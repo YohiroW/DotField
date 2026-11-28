@@ -474,6 +474,47 @@ test("the field list deletes individual fields, including the last, with undo", 
   await expect(selected).toHaveAccessibleName("Edit Linear gradient");
 });
 
+test("desktop centers the file-through-export commands and keeps utilities on the right", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const names = [
+    "File",
+    "New from photo",
+    "Presets",
+    "Export",
+    "Undo",
+    "Redo",
+    "Theme",
+    "Language",
+  ];
+  for (const width of [1101, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const bounds = await Promise.all(
+      names.map((name) =>
+        header.getByRole("button", { name, exact: true }).boundingBox(),
+      ),
+    );
+    const [file, , , exportButton] = bounds;
+    expect((file!.x + exportButton!.x + exportButton!.width) / 2).toBeCloseTo(
+      width / 2,
+      0,
+    );
+    for (let i = 1; i < bounds.length; i++) {
+      const previous = bounds[i - 1]!;
+      const current = bounds[i]!;
+      expect(current.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+      expect(current.y + current.height / 2).toBeCloseTo(
+        file!.y + file!.height / 2,
+        0,
+      );
+    }
+    const language = bounds.at(-1)!;
+    expect(width - language.x - language.width).toBeLessThanOrEqual(20);
+  }
+});
+
 for (const hasTouch of [false, true]) {
   test.describe(hasTouch ? "touch header" : "pointer header", () => {
     test.use({ hasTouch });
@@ -496,6 +537,7 @@ for (const hasTouch of [false, true]) {
       ]) {
         await page.setViewportSize({ width, height });
         for (const name of [
+          "File",
           "Theme",
           "Language",
           "New from photo",

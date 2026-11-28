@@ -20,7 +20,7 @@
 }
 .topbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   min-height: 62px;
@@ -33,7 +33,7 @@
 .document-tools,
 .header-actions,
 .history-tools,
-.creation-tools,
+.workspace-tools,
 .toolbar-preferences {
   display: flex;
   align-items: center;
@@ -111,9 +111,11 @@
   gap: 6px;
   align-items: center;
   padding-inline: 5px;
-  white-space: nowrap;
   color: var(--muted-foreground);
   font-size: 11px;
+}
+.local-label .status-dot {
+  flex: none;
 }
 .status-dot {
   display: inline-block;
@@ -128,20 +130,34 @@
 .status-dot[data-error="true"] {
   background: var(--destructive);
 }
-.header-actions,
-.toolbar-preferences {
+.header-actions {
+  justify-self: center;
   gap: 6px;
 }
-.creation-tools,
+.workspace-tools {
+  justify-self: end;
+  gap: 12px;
+}
 .history-tools {
   gap: 2px;
 }
-.creation-tools,
 .toolbar-preferences {
-  padding-inline-start: 10px;
-  border-inline-start: 1px solid var(--border);
+  position: relative;
+  gap: 4px;
+  padding-inline-start: 12px;
+}
+.toolbar-preferences::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  height: 18px;
+  width: 1px;
+  background: var(--border);
+  transform: translateY(-50%);
 }
 .export-command {
+  margin-inline-start: 8px;
   position: relative;
   isolation: isolate;
   background: transparent;
@@ -1930,16 +1946,6 @@
 .new-photo-button .short-label {
   display: none;
 }
-@media (max-width: 360px),
-  (min-width: 560px) and (max-width: 650px) and (max-height: 560px) {
-  .creation-tools .new-photo-button .short-label {
-    display: none;
-  }
-  .preset-command svg {
-    display: none;
-  }
-}
-/* Keep document identity together as the command bar folds to two rows. */
 @media (max-width: 1250px) {
   .topbar {
     gap: 8px;
@@ -1949,73 +1955,98 @@
   }
 }
 @media (max-width: 900px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
   .brand > span {
     @apply sr-only;
+  }
+  .new-photo-button .full-label {
+    @apply sr-only;
+  }
+  .new-photo-button .short-label {
+    display: inline;
   }
 }
 @media (max-width: 730px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "document preferences" "actions export";
+    grid-template-areas: "document utilities" "commands commands";
     gap: 4px 6px;
     padding: max(6px, env(safe-area-inset-top)) 10px 6px;
+    reading-flow: grid-rows;
   }
   .document-tools {
     grid-area: document;
   }
-  .header-actions {
-    grid-area: actions;
+  .workspace-tools {
+    grid-area: utilities;
+    gap: 6px;
   }
   .toolbar-preferences {
-    grid-area: preferences;
-    justify-self: end;
-    padding: 0;
-    border: 0;
     gap: 0;
+    padding-inline-start: 6px;
   }
-  .export-command {
-    grid-area: export;
-    justify-self: end;
+  .header-actions {
+    grid-area: commands;
+  }
+  .header-actions button {
+    padding-inline: 6px;
   }
   .project-title {
     flex: 1;
     padding: 0;
     border: 0;
   }
-  .creation-tools {
-    flex: 1;
-    justify-content: flex-end;
-    padding: 0;
-    border: 0;
-  }
-  .creation-tools button {
-    padding-inline: 6px;
-  }
-}
-@media (max-width: 460px),
-  (min-width: 560px) and (max-width: 730px) and (max-height: 560px) {
-  .new-photo-button .full-label {
-    @apply sr-only;
-  }
-  .new-photo-button {
-    min-width: 44px;
-  }
-  .new-photo-button .short-label {
-    display: inline;
-  }
 }
 @media (min-width: 560px) and (max-width: 730px) and (max-height: 560px) {
   .topbar {
     grid-template-areas: none;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     padding: 3px 8px;
     min-height: 50px;
   }
   .topbar > * {
     grid-area: auto;
   }
+}
+@media (max-width: 380px),
+  (min-width: 560px) and (max-width: 730px) and (max-height: 560px) and (pointer: coarse) {
+  .document-tools {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 4px;
+  }
+  .project-title {
+    display: contents;
+  }
+  .project-title input {
+    padding-inline: 0;
+  }
+  .local-label {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+}
+@media (min-width: 560px) and (max-width: 650px) and (max-height: 560px) {
   .header-actions {
-    gap: 0;
+    gap: 2px;
+  }
+  .preset-command svg,
+  .export-command svg {
+    display: none;
+  }
+  .export-command {
+    margin-inline-start: 2px;
+  }
+}
+@media (max-width: 360px),
+  (min-width: 560px) and (max-width: 650px) and (max-height: 560px) {
+  .new-photo-button .short-label {
+    display: none;
+  }
+  .new-photo-button {
+    min-width: 44px;
   }
 }
 @media (pointer: coarse) {
