@@ -118,9 +118,12 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
     mimeType: "application/json",
     buffer: Buffer.from("not-json"),
   });
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("alert")).toContainText(
     "JSON 文件无效，请选择 HalfTone 项目文件。",
   );
+  await expect(
+    page.getByRole("alert").locator(".lucide-circle-alert"),
+  ).toBeVisible();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.getByRole("button", { name: "图层", exact: true }).click();
   await expect(page.getByLabel("添加场")).toBeVisible();

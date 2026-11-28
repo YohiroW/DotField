@@ -161,7 +161,7 @@ test("custom SVG and PNG, crop, standalone export, invalid SVG rejection", async
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script></svg>',
       ),
     });
-  await expect(page.getByRole("status")).toContainText("unsupported");
+  await expect(page.getByRole("alert")).toContainText("unsupported");
   await expect(page.locator(".upload-pattern")).toContainText("alpha.png");
 });
 test("renderer keeps SVG and Canvas appearance aligned", async ({ page }) => {
@@ -365,7 +365,7 @@ test("project import restores materials and rejects invalid projects", async ({
       mimeType: "application/json",
       buffer: Buffer.from('{"version":99}'),
     });
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("alert")).toContainText(
     "Unsupported project version",
   );
   await expect(page.getByLabel("Project name")).toHaveValue("Star study");

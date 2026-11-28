@@ -24,7 +24,6 @@ import {
   PanelRight,
   ArrowDown,
   ArrowUp,
-  Check,
   Copy,
   Download,
   Eye,
@@ -78,7 +77,7 @@ import { PictureInspector } from "@/components/editor/picture-inspector";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/alert";
+import { EditorNotice, type Notice } from "@/components/editor/notice";
 import {
   resizeHandles,
   resizePicture,
@@ -162,7 +161,7 @@ export function Workbench() {
     [fieldId, setFieldId] = useState<string | null>(null);
   const [ready, setReady] = useState(false),
     [saveStatus, setSaveStatus] = useState("Restoring…"),
-    [notice, setNotice] = useState<Message | null>(null),
+    [notice, setNotice] = useState<Notice | null>(null),
     [modal, setModal] = useState<"presets" | "export" | null>(null),
     [busy, setBusy] = useState(false);
   const [presetPreview, setPresetPreview] = useState<number | null>(null);
@@ -267,7 +266,9 @@ export function Workbench() {
     }
   };
   const notify = (key: string, values?: Message["values"]) =>
-    setNotice({ key, values });
+    setNotice({ key, values, kind: "success" });
+  const reportFailure = (message: Message) =>
+    setNotice({ ...message, kind: "error" });
   useEffect(() => {
     if (modal) setNotice(null);
   }, [modal]);
@@ -336,8 +337,9 @@ export function Workbench() {
         }
       } catch (e) {
         if (live)
-          notify("Could not restore autosave: {reason}", {
-            reason: errorMessage(e),
+          reportFailure({
+            key: "Could not restore autosave: {reason}",
+            values: { reason: errorMessage(e) },
           });
       } finally {
         if (live) setReady(true);
@@ -360,9 +362,9 @@ export function Workbench() {
           .catch(() => {
             if (live) {
               setSaveStatus("Autosave failed");
-              notify(
-                "Local storage is unavailable. Use Save project to download a backup.",
-              );
+              reportFailure({
+                key: "Local storage is unavailable. Use Save project to download a backup.",
+              });
             }
           }),
       600,
@@ -542,7 +544,7 @@ export function Workbench() {
       });
       notify("Imported {name} · Uses the layer color", { name: a.name });
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -578,7 +580,7 @@ export function Workbench() {
       setPan({ x: 0, y: 0 });
       revealInspector();
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -628,7 +630,7 @@ export function Workbench() {
           : "Added image layer · Original color and transparency",
       );
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
       pictureReplace.current = null;
@@ -647,7 +649,7 @@ export function Workbench() {
         "Transparent padding trimmed. All layers using this asset were updated.",
       );
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -672,7 +674,7 @@ export function Workbench() {
       setZoom(1);
       notify("Project opened");
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -695,7 +697,7 @@ export function Workbench() {
         );
       notify("Exported {format}", { format: format.toUpperCase() });
     } catch (e) {
-      setNotice(errorMessage(e));
+      reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -1858,16 +1860,14 @@ export function Workbench() {
           </div>
         )}
         {notice && !modal && (
-          <Alert role="status" className="toast">
-            <Check size={16} />
-            <span>{t(notice.key, notice.values)}</span>
+          <EditorNotice notice={notice} className="toast">
             <ToolButton
               title={t("Dismiss notification")}
               onClick={() => setNotice(null)}
             >
               <X size={13} />
             </ToolButton>
-          </Alert>
+          </EditorNotice>
         )}
         {modal && (
           <React.Suspense>

@@ -1,9 +1,9 @@
-import { t, useLocale, type Message } from "@/i18n";
+import { t, useLocale } from "@/i18n";
 import { presets, type Project } from "@/model";
 import { Download, X } from "lucide-react";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/alert";
+import { EditorNotice, type Notice } from "./notice";
 import { Label } from "@/components/ui/label";
 import { ToolButton } from "./controls";
 import { PresetPreview } from "./previews";
@@ -33,7 +33,7 @@ export default function ArtworkDialog({
   count: number;
   busy: boolean;
   invalidGeometry: boolean;
-  notice: Message | null;
+  notice: Notice | null;
   pngScale: number;
   setPngScale: (scale: number) => void;
 }) {
@@ -227,11 +227,7 @@ export default function ArtworkDialog({
             </p>
           </>
         )}
-        {notice && (
-          <Alert role="status" className="dialog-notice">
-            {t(notice.key, notice.values)}
-          </Alert>
-        )}
+        {notice && <EditorNotice notice={notice} className="dialog-notice" />}
       </DialogContent>
     </Dialog>
   );
