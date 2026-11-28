@@ -4,6 +4,7 @@ import { PresetPreview } from "@/components/editor/previews";
 import { Columns2, ArrowUpRight, ScanLine, PenLine } from "lucide-react";
 import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
 import { LineController } from "@/components/editor/line-controller";
+import { RowDeleteReveal } from "@/components/editor/row-delete-reveal";
 import { SelectionList } from "@/components/editor/selection-list";
 import { ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CanvasInspector } from "@/components/editor/canvas-inspector";
@@ -37,7 +38,6 @@ import {
   Plus,
   Settings2,
   Sparkles,
-  Trash2,
   Undo2,
   Redo2,
   X,
@@ -506,6 +506,12 @@ export function Workbench() {
     setSelected(l.id);
     setFieldId(null);
   };
+  const deleteLayer = (id: string) => {
+    apply((p) => {
+      p.layers = p.layers.filter((layer) => layer.id !== id);
+    });
+    if (current?.id === id) setFieldId(null);
+  };
   const reorderLayer = (id: string, delta: number) =>
     apply((p) => {
       const i = p.layers.findIndex((l) => l.id === id),
@@ -527,6 +533,14 @@ export function Workbench() {
     apply((p) => dotLayer(p, active!.id).fields.push(f));
     setFieldId(f.id);
     revealInspector();
+  };
+  const deleteField = (id: string) => {
+    if (!active) return;
+    apply((p) => {
+      const layer = dotLayer(p, active.id);
+      layer.fields = layer.fields.filter((f) => f.id !== id);
+    });
+    if (fieldId === id) setFieldId(null);
   };
   const reorderField = (id: string, delta: number) =>
     apply((p) => {
@@ -1068,72 +1082,81 @@ export function Workbench() {
                     "layer-card " + (current?.id === l.id ? "selected" : "")
                   }
                 >
-                  <ToggleGroupItem
-                    value={l.id}
-                    data-row-id={l.id}
-                    className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
-                    aria-label={t("Select layer {name}", {
+                  <RowDeleteReveal
+                    deleteLabel={t("Delete layer {number}, {name}", {
+                      number: reverseIndex + 1,
                       name: localizedName(l),
                     })}
+                    actionsLabel={t("Actions for {name}", { name: localizedName(l) })}
+                    onDelete={() => deleteLayer(l.id)}
                   >
-                    <div
-                      className={
-                        "layer-thumb" + (project.transparent ? " checker" : "")
-                      }
-                      style={
-                        {
-                          "--ink": l.kind === "dots" ? l.color : "#ccc",
-                        } as React.CSSProperties
-                      }
+                    <ToggleGroupItem
+                      value={l.id}
+                      data-row-id={l.id}
+                      className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
+                      aria-label={t("Select layer {name}", {
+                        name: localizedName(l),
+                      })}
                     >
-                      {l.kind === "image" ? (
-                        <img
-                          alt=""
-                          src={
-                            project.assets.find((a) => a.id === l.assetId)?.data
-                          }
-                        />
-                      ) : (
-                        <div
-                          className={
-                            l.shape === "diamond"
-                              ? "diamond-pattern"
-                              : "dot-pattern"
-                          }
-                        />
-                      )}
-                      <span className="layer-index" aria-hidden="true">
-                        {String(reverseIndex + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                    <div className="layer-info">
-                      <strong>{localizedName(l)}</strong>
-                      <span>
-                        {l.kind === "image"
-                          ? t("Image") +
-                            " · " +
-                            (l.locked ? t("Locked") + " · " : "") +
-                            (!l.visible
-                              ? t("Hidden · Excluded from export")
-                              : l.exportEnabled
-                                ? t("Include in export")
-                                : t("Preview only"))
-                          : t(
-                              l.fields.length === 1
-                                ? "{count} field · {grid}"
-                                : "{count} fields · {grid}",
-                              {
-                                count: l.fields.length,
-                                grid: t(
-                                  l.grid === "hex"
-                                    ? "Staggered grid"
-                                    : "Square grid",
-                                ),
-                              },
-                            )}
-                      </span>
-                    </div>
-                  </ToggleGroupItem>
+                      <div
+                        className={
+                          "layer-thumb" + (project.transparent ? " checker" : "")
+                        }
+                        style={
+                          {
+                            "--ink": l.kind === "dots" ? l.color : "#ccc",
+                          } as React.CSSProperties
+                        }
+                      >
+                        {l.kind === "image" ? (
+                          <img
+                            alt=""
+                            src={
+                              project.assets.find((a) => a.id === l.assetId)?.data
+                            }
+                          />
+                        ) : (
+                          <div
+                            className={
+                              l.shape === "diamond"
+                                ? "diamond-pattern"
+                                : "dot-pattern"
+                            }
+                          />
+                        )}
+                        <span className="layer-index" aria-hidden="true">
+                          {String(reverseIndex + 1).padStart(2, "0")}
+                        </span>
+                      </div>
+                      <div className="layer-info">
+                        <strong>{localizedName(l)}</strong>
+                        <span>
+                          {l.kind === "image"
+                            ? t("Image") +
+                              " · " +
+                              (l.locked ? t("Locked") + " · " : "") +
+                              (!l.visible
+                                ? t("Hidden · Excluded from export")
+                                : l.exportEnabled
+                                  ? t("Include in export")
+                                  : t("Preview only"))
+                            : t(
+                                l.fields.length === 1
+                                  ? "{count} field · {grid}"
+                                  : "{count} fields · {grid}",
+                                {
+                                  count: l.fields.length,
+                                  grid: t(
+                                    l.grid === "hex"
+                                      ? "Staggered grid"
+                                      : "Square grid",
+                                  ),
+                                },
+                              )}
+                        </span>
+                      </div>
+                    </ToggleGroupItem>
+                  </RowDeleteReveal>
                   <ToolButton
                     title={t(
                       l.visible
@@ -1181,19 +1204,6 @@ export function Workbench() {
                 >
                   <Copy size={14} />
                 </ToolButton>
-                <ToolButton
-                  title={t("Delete layer")}
-                  onClick={() => {
-                    if (current)
-                      apply((p) => {
-                        p.layers = p.layers.filter((l) => l.id !== current!.id);
-                      });
-                    setFieldId(null);
-                  }}
-                  disabled={!current}
-                >
-                  <Trash2 size={14} />
-                </ToolButton>
               </div>
             </div>
             {active && (
@@ -1228,36 +1238,46 @@ export function Workbench() {
                           (activeField?.id === f.id ? "selected" : "")
                         }
                       >
-                        <ToggleGroupItem
-                          value={f.id}
-                          data-row-id={f.id}
-                          className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
-                          aria-label={t("Edit {name}", {
+                        <RowDeleteReveal
+                          deleteLabel={t("Delete field {number}, {name} in {layer}", {
+                            number: i + 1,
                             name: t(labels[f.kind]),
+                            layer: localizedName(active),
                           })}
+                          actionsLabel={t("Actions for {name}", { name: t(labels[f.kind]) })}
+                          onDelete={() => deleteField(f.id)}
                         >
-                          <div className={"field-glyph " + f.kind}>
-                            {fieldIcons[f.kind]}
-                          </div>
-                          <div className="field-info">
-                            <strong>{t(labels[f.kind])}</strong>
-                            <span>
-                              {f.kind === "line" &&
-                              f.line?.target === "rotation"
-                                ? t("Pattern rotation")
-                                : i === active.fields.length - 1
-                                  ? t("Base field")
-                                  : {
-                                      replace: t("Replace"),
-                                      add: t("Add"),
-                                      multiply: t("Multiply"),
-                                      max: t("Maximum"),
-                                      min: t("Minimum"),
-                                    }[f.blend]}{" "}
-                              · {Math.round(f.strength * 100)}%
-                            </span>
-                          </div>
-                        </ToggleGroupItem>
+                          <ToggleGroupItem
+                            value={f.id}
+                            data-row-id={f.id}
+                            className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
+                            aria-label={t("Edit {name}", {
+                              name: t(labels[f.kind]),
+                            })}
+                          >
+                            <div className={"field-glyph " + f.kind}>
+                              {fieldIcons[f.kind]}
+                            </div>
+                            <div className="field-info">
+                              <strong>{t(labels[f.kind])}</strong>
+                              <span>
+                                {f.kind === "line" &&
+                                f.line?.target === "rotation"
+                                  ? t("Pattern rotation")
+                                  : i === active.fields.length - 1
+                                    ? t("Base field")
+                                    : {
+                                        replace: t("Replace"),
+                                        add: t("Add"),
+                                        multiply: t("Multiply"),
+                                        max: t("Maximum"),
+                                        min: t("Minimum"),
+                                      }[f.blend]}{" "}
+                                · {Math.round(f.strength * 100)}%
+                              </span>
+                            </div>
+                          </ToggleGroupItem>
+                        </RowDeleteReveal>
                         <ToolButton
                           title={t(
                             f.enabled
@@ -1765,6 +1785,7 @@ export function Workbench() {
                         activeField={activeField}
                         setField={setField}
                         setFieldId={setFieldId}
+                        deleteField={deleteField}
                         reorderField={reorderField}
                         apply={apply}
                       />

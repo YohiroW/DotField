@@ -11,9 +11,9 @@ test("empty composition stays usable and supports undo, add, presets and reload"
   ).toBeVisible();
   const count = await page.locator(".layer-card").count();
   for (let i = 0; i < count; i++) {
-    await page
-      .getByRole("button", { name: "Delete layer", exact: true })
-      .click();
+    const row = page.locator(".layer-card.selected");
+    await row.hover();
+    await row.getByRole("button", { name: /^Delete layer / }).click();
   }
   expect(errors).toEqual([]);
   const empty = page.getByRole("region", {
@@ -32,7 +32,9 @@ test("empty composition stays usable and supports undo, add, presets and reload"
   await empty.getByRole("button", { name: "Add layer", exact: true }).click();
   await expect(page.locator(".layer-card")).toHaveCount(1);
   await expect(empty).toHaveCount(0);
-  await page.getByRole("button", { name: "Delete layer", exact: true }).click();
+  const selectedLayer = page.locator(".layer-card.selected");
+  await selectedLayer.hover();
+  await selectedLayer.getByRole("button", { name: /^Delete layer / }).click();
   await expect(empty).toBeVisible();
   await expect(
     page.getByText("Saved on this device", { exact: true }),

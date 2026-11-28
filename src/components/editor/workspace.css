@@ -249,6 +249,78 @@
   text-align: left;
   border-radius: var(--radius);
 }
+.row-reveal {
+  --action-width: 34px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.row-reveal-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.row-reveal-track .row-select {
+  padding-inline-start: 6px;
+  transform: translateX(var(--row-shift, 0px));
+}
+.row-reveal-track .row-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.row-reveal .row-delete-action {
+  position: absolute;
+  inset-inline-end: 0;
+  align-self: center;
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 9%, transparent);
+  opacity: var(--action-opacity, 0);
+  visibility: var(--action-visibility, hidden);
+  pointer-events: var(--action-events, none);
+  transform: translateX(var(--icon-shift, 8px));
+}
+.row-reveal .row-delete-action:hover,
+.row-reveal .row-delete-action:focus-visible {
+  background: color-mix(in srgb, var(--destructive) 18%, var(--control));
+}
+.row-reveal[data-open="true"],
+:is(.layer-card, .field-card):has(:focus-visible) .row-reveal {
+  --row-shift: calc(0px - var(--action-width));
+  --icon-shift: 0px;
+  --action-opacity: 1;
+  --action-visibility: visible;
+  --action-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row-action-toggle {
+    display: none;
+  }
+  :is(.layer-card, .field-card):hover .row-reveal {
+    --row-shift: calc(0px - var(--action-width));
+    --icon-shift: 0px;
+    --action-opacity: 1;
+    --action-visibility: visible;
+    --action-events: auto;
+  }
+}
+@media (pointer: coarse) {
+  .row-reveal {
+    --action-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row-reveal-track .row-select {
+    transition: transform 190ms var(--ease-settle);
+  }
+  .row-reveal .row-delete-action {
+    transition: transform 190ms var(--ease-settle), opacity 150ms ease-out,
+      visibility 0s linear calc((1 - var(--action-opacity, 0)) * 150ms);
+  }
+}
 .layer-thumb {
   position: relative;
   display: flex;

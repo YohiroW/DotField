@@ -39,6 +39,7 @@ export function FieldInspector({
   activeField,
   setField,
   setFieldId,
+  deleteField,
   reorderField,
   apply,
 }: {
@@ -47,6 +48,7 @@ export function FieldInspector({
   activeField: Field;
   setField: (patch: Partial<Field>) => void;
   setFieldId: (id: string | null) => void;
+  deleteField: (id: string) => void;
   reorderField: (id: string, delta: number) => void;
   apply: (edit: (draft: Project) => void) => void;
 }) {
@@ -77,13 +79,7 @@ export function FieldInspector({
             </ToolButton>
             <ToolButton
               title={t("Delete field")}
-              onClick={() => {
-                apply((p) => {
-                  const l = dotLayer(p, active.id);
-                  l.fields = l.fields.filter((f) => f.id !== activeField.id);
-                });
-                setFieldId(null);
-              }}
+              onClick={() => deleteField(activeField.id)}
             >
               <Trash2 size={14} />
             </ToolButton>

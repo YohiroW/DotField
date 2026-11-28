@@ -83,7 +83,9 @@ test("picture import, placement, lock, reference switch and persistence", async 
     .getByRole("button", { name: "Duplicate layer", exact: true })
     .click();
   await expect(page.locator(".layer-card")).toHaveCount(4);
-  await page.getByRole("button", { name: "Delete layer", exact: true }).click();
+  const selectedLayer = page.locator(".layer-card.selected");
+  await selectedLayer.hover();
+  await selectedLayer.getByRole("button", { name: /^Delete layer / }).click();
   await page
     .locator(".layer-card")
     .filter({ hasText: "preview-scene.png" })

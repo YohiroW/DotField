@@ -97,7 +97,9 @@ test("photo tone inverts a grayscale ramp in both exports and survives autosave"
   await page.goto("/");
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "New project" }).click();
-  await page.getByRole("button", { name: "Delete layer", exact: true }).click();
+  const selectedLayer = page.locator(".layer-card.selected");
+  await selectedLayer.hover();
+  await selectedLayer.getByRole("button", { name: /^Delete layer / }).click();
   const ramp = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 128;

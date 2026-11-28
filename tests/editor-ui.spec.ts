@@ -379,6 +379,74 @@ test("visibility controls identify even identically named fields", async ({
   ).toBeVisible();
 });
 
+test("revealing a layer action keeps visibility stationary and targets that layer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const row = page.locator(".layer-card:not(.selected)").first();
+  const selected = page.locator(".layer-card.selected .row-select");
+  const selectedId = await selected.getAttribute("data-row-id");
+  const layers = await page.locator(".layer-card").count();
+  const visibility = row.getByRole("button", { name: /^Hide layer / });
+  const position = await visibility.boundingBox();
+  const remove = row.locator(".row-delete-action");
+  await expect(remove).toBeHidden();
+  await row.hover();
+  await expect(remove).toBeVisible();
+  expect(await visibility.boundingBox()).toEqual(position);
+  await page.mouse.move(0, 0);
+  await expect(remove).toBeHidden();
+  await page.keyboard.press("Tab");
+  await row.locator(".row-select").focus();
+  await page.keyboard.press("Tab");
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".layer-card")).toHaveCount(layers - 1);
+  await expect(selected).toHaveAttribute("data-row-id", selectedId!);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(".layer-card")).toHaveCount(layers);
+});
+
+test("the field list deletes individual fields, including the last, with undo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const add = page.getByRole("combobox", { name: "Add field", exact: true });
+  const list = page.getByRole("radiogroup", { name: "Fields", exact: true });
+  const rows = list.getByRole("radio");
+  await add.selectOption("noise");
+  const selected = list.getByRole("radio", { checked: true });
+  const id = await selected.getAttribute("data-row-id");
+  const cards = list.locator(".field-card");
+  const count = await rows.count();
+  await cards.nth(1).hover();
+  await list
+    .getByRole("button", { name: "Delete field 2, Noise in Steel blue / Ripples" })
+    .click();
+  await expect(rows).toHaveCount(count - 1);
+  await expect(selected).toHaveAttribute("data-row-id", id!);
+  await cards.first().hover();
+  await list
+    .getByRole("button", { name: "Delete field 1, Noise in Steel blue / Ripples" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Layer properties" }),
+  ).toBeVisible();
+  for (let remaining = count - 2; remaining > 0; remaining--) {
+    await cards.first().hover();
+    await cards.first().getByRole("button", { name: /^Delete field / }).click();
+  }
+  await expect(rows).toHaveCount(0);
+  await expect(add).toBeEnabled();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(rows).toHaveCount(0);
+  await add.selectOption("linear");
+  await expect(rows).toHaveCount(1);
+  await expect(selected).toHaveAccessibleName("Edit Linear gradient");
+});
+
 for (const hasTouch of [false, true]) {
   test.describe(hasTouch ? "touch header" : "pointer header", () => {
     test.use({ hasTouch });

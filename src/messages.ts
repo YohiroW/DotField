@@ -89,7 +89,8 @@ export const zhCN: Record<string, string> = {
   "Move layer up": "上移图层",
   "Move layer down": "下移图层",
   "Duplicate layer": "复制图层",
-  "Delete layer": "删除图层",
+  "Delete layer {number}, {name}": "删除第{number}个图层：{name}",
+  "Actions for {name}": "「{name}」的操作",
   Fields: "场",
   "Fields for {name}": "{name} 的场",
   In: "所属图层",
@@ -104,6 +105,8 @@ export const zhCN: Record<string, string> = {
     "禁用「{layer}」中的第{number}个场：{name}",
   "Enable field {number}, {name} in {layer}":
     "启用「{layer}」中的第{number}个场：{name}",
+  "Delete field {number}, {name} in {layer}":
+    "删除「{layer}」中的第{number}个场：{name}",
   "Add field": "添加场",
   "Stored on this device": "保存在此设备上",
   Artwork: "作品",
