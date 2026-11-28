@@ -208,15 +208,16 @@ export function field(kind: FieldKind = "radial"): Field {
     detail: 3,
   };
 }
-// Artwork colors are saved with the project and stay fixed across UI themes.
+// Fixed sRGB equivalents of the Claude+ paper, ink and chart colors for project files.
 const printColors = {
-  paper: "#f4f5f5",
-  mist: "#dce4e8",
-  graphite: "#252b32",
-  steel: "#527da1",
-  ice: "#adc9da",
-  teal: "#326a70",
-  navy: "#293e50",
+  paper: "#faf9f5",
+  sand: "#ded8c4",
+  graphite: "#262624",
+  terracotta: "#c96442",
+  sienna: "#b05730",
+  violet: "#9c87f5",
+  lavender: "#dbd3f0",
+  plum: "#2f2b48",
 };
 
 export function layer(): Layer {
@@ -225,7 +226,7 @@ export function layer(): Layer {
     name: "Halftone layer",
     kind: "dots",
     visible: true,
-    color: printColors.steel,
+    color: printColors.terracotta,
     opacity: 1,
     blend: "normal",
     shape: "circle",
@@ -248,7 +249,7 @@ export function photoHalftoneLayer(source: PictureLayer): Layer {
   return {
     ...layer(),
     name: "Halftone / " + source.name,
-    color: "#242830",
+    color: printColors.graphite,
     fields: [tone],
   };
 }
@@ -280,7 +281,7 @@ export function preset(index = 0): Project & { layers: Layer[] } {
   p.name = presets[index];
   const a = p.layers[0] as Layer;
   if (index === 0) {
-    a.color = printColors.steel;
+    a.color = printColors.terracotta;
     a.fields = [
       { ...field("rings"), x: 0.32, y: 0.55, frequency: 2.1, scale: 1.2 },
       { ...field("noise"), blend: "multiply", strength: 0.38 },
@@ -297,7 +298,7 @@ export function preset(index = 0): Project & { layers: Layer[] } {
     b.fields = [
       { ...field("rings"), x: 0.7, y: 0.45, frequency: 1.6, scale: 1.2 },
     ];
-    a.name = "Steel blue / Ripples";
+    a.name = "Terracotta / Ripples";
     p.layers.push(b);
   }
   if (index === 1) {
@@ -308,23 +309,23 @@ export function preset(index = 0): Project & { layers: Layer[] } {
     a.fields = [field("radial")];
     a.grid = "hex";
     p.background = printColors.graphite;
-    a.color = printColors.ice;
+    a.color = printColors.violet;
   }
   if (index === 3) {
     a.fields = [{ ...field("noise"), scale: 0.42, detail: 4 }];
-    p.background = printColors.mist;
-    a.color = printColors.steel;
+    p.background = printColors.lavender;
+    a.color = printColors.plum;
     a.max = 27;
   }
   if (index === 4) {
-    a.color = printColors.teal;
+    a.color = printColors.sienna;
     a.fields = [{ ...field("waves"), angle: 35, frequency: 3 }];
     a.shape = "diamond";
     a.max = 25;
   }
   if (index === 5) {
-    p.background = printColors.mist;
-    a.color = printColors.steel;
+    p.background = printColors.sand;
+    a.color = printColors.terracotta;
     a.fields = [{ ...field("uniform"), strength: 0.65 }];
     a.spacing = 20;
     a.max = 19;
@@ -338,7 +339,7 @@ export function preset(index = 0): Project & { layers: Layer[] } {
     p.layers.push(b);
   }
   if (index === 6) {
-    p.background = printColors.navy;
+    p.background = printColors.plum;
     a.color = printColors.paper;
     const id = uid();
     p.assets.push({

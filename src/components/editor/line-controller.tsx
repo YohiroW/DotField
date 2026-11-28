@@ -170,7 +170,7 @@ export function LineController({
         y1={a.y}
         x2={b.x}
         y2={b.y}
-        stroke="white"
+        stroke="var(--overlay-paper)"
         opacity=".09"
         strokeWidth={2 * radius}
         strokeLinecap="round"

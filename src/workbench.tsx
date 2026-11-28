@@ -1104,7 +1104,7 @@ export function Workbench() {
                         }
                         style={
                           {
-                            "--ink": l.kind === "dots" ? l.color : "#ccc",
+                            "--ink": l.kind === "dots" ? l.color : undefined,
                           } as React.CSSProperties
                         }
                       >
@@ -1708,7 +1708,6 @@ export function Workbench() {
                             onClick={() => {
                               const dots = layer();
                               dots.name = "Contour / " + activePicture.name;
-                              dots.color = "#e95073";
                               dots.spacing = Math.max(
                                 10,
                                 Math.ceil(

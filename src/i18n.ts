@@ -140,6 +140,7 @@ const defaultNames = [
   "Crossed grids",
   "Star study",
   "Graphite / Ripples",
+  "Terracotta / Ripples",
   "Steel blue / Ripples",
   "Graphite / Rotation",
   "Forest / Ripples",

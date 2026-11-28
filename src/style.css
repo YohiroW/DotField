@@ -29,39 +29,111 @@
   font-display: swap;
 }
 
-/* Paper and graphite surfaces share the same steel-blue selection signal. */
+/* Claude+ theme colors. Canvas overlays keep a fixed light/dark pair over artwork. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f4f5f5, #25282e);
-  --foreground: light-dark(#1e242b, #edf0f2);
-  --card: light-dark(#e8ebed, #2d3138);
-  --card-foreground: var(--foreground);
-  --popover: light-dark(#fcfdfd, #31353d);
-  --popover-foreground: var(--foreground);
-  --primary: light-dark(#386897, #90b8df);
-  --primary-foreground: light-dark(#fff, #17232f);
-  --secondary: var(--card);
-  --secondary-foreground: var(--foreground);
-  --muted: light-dark(#e0e4e7, #202329);
-  --muted-foreground: light-dark(#515e69, #a9b4c0);
-  --accent: light-dark(#dee4e9, #393f48);
-  --accent-foreground: var(--foreground);
-  --destructive: light-dark(#a5383b, #f29b98);
-  --border: light-dark(#c6cdd2, #434951);
-  --input: light-dark(#7a8791, #7c8895);
-  --ring: light-dark(#245e9b, #9dcaf4);
-  --sidebar: light-dark(#eceff0, #212429);
-  --control: light-dark(#fcfdfd, #292d33);
-  --mat: light-dark(#d9dee1, #191c20);
-  --grid-line: light-dark(#303a4710, #c6d8ed0b);
-  --selected: light-dark(#d9e6f1, #2c4053);
-  --selected-border: light-dark(#6888a6, #6082a3);
-  --ink-accent: light-dark(#244f79, #b3d5f3);
-  --action: light-dark(#315e88, #a6c9ea);
-  --subtle-ink: var(--muted-foreground);
-  --success: light-dark(#226c70, #80c7ce);
+  --overlay-paper: oklch(0.9818 0.0054 95.0986);
+  --overlay-ink: oklch(0.2679 0.0036 106.6427);
+  --background: light-dark(var(--overlay-paper), var(--overlay-ink));
+  --foreground: light-dark(
+    oklch(0.3438 0.0269 95.7226),
+    oklch(0.9576 0.0027 106.4494)
+  );
+  --card: light-dark(
+    oklch(0.9665 0.0067 97.3521),
+    oklch(0.2928 0.0018 106.5092)
+  );
+  --card-foreground: light-dark(
+    oklch(0.1908 0.002 106.5859),
+    var(--overlay-paper)
+  );
+  --popover: light-dark(oklch(1 0 0), oklch(0.3085 0.0035 106.6039));
+  --popover-foreground: light-dark(
+    oklch(0.2671 0.0196 98.939),
+    oklch(0.9211 0.004 106.4781)
+  );
+  --primary: light-dark(
+    oklch(0.6171 0.1375 39.0427),
+    oklch(0.6724 0.1308 38.7559)
+  );
+  --primary-foreground: light-dark(oklch(1 0 0), oklch(0.1908 0.002 106.5859));
+  --secondary: light-dark(
+    oklch(0.9245 0.0138 92.9892),
+    oklch(0.9818 0.0054 95.0986)
+  );
+  --secondary-foreground: light-dark(
+    oklch(0.4334 0.0177 98.6048),
+    oklch(0.3085 0.0035 106.6039)
+  );
+  --muted: light-dark(
+    oklch(0.9341 0.0153 90.239),
+    oklch(0.2213 0.0038 106.707)
+  );
+  --muted-foreground: light-dark(
+    oklch(0.5341 0.0078 97.4503),
+    oklch(0.7713 0.0169 99.0657)
+  );
+  --accent: light-dark(
+    oklch(0.9245 0.0138 92.9892),
+    oklch(0.213 0.0078 95.4245)
+  );
+  --accent-foreground: light-dark(
+    oklch(0.2671 0.0196 98.939),
+    oklch(0.9663 0.008 98.8792)
+  );
+  --destructive: light-dark(
+    oklch(0.1908 0.002 106.5859),
+    oklch(0.6368 0.2078 25.3313)
+  );
+  --destructive-foreground: oklch(1 0 0);
+  --border: light-dark(
+    oklch(0.8847 0.0069 97.3627),
+    oklch(0.3618 0.0101 106.8928)
+  );
+  --input: light-dark(
+    oklch(0.7621 0.0156 98.3528),
+    oklch(0.4336 0.0113 100.2195)
+  );
+  --ring: var(--primary);
+  --sidebar: light-dark(
+    oklch(0.9663 0.008 98.8792),
+    oklch(0.2357 0.0024 67.7077)
+  );
+  --sidebar-foreground: light-dark(
+    oklch(0.3590 0.0051 106.6524),
+    oklch(0.8074 0.0142 93.0137)
+  );
+  --clay-ink: oklch(0.5583 0.1276 42.9956);
+  --violet: oklch(0.6898 0.1581 290.4107);
+  --overlay-surface: color-mix(in srgb, var(--overlay-ink) 90%, transparent);
+  --checker-light: color-mix(
+    in oklab,
+    var(--overlay-paper) 91%,
+    var(--overlay-ink)
+  );
+  --checker-dark: color-mix(
+    in oklab,
+    var(--overlay-paper) 74%,
+    var(--overlay-ink)
+  );
+  --control: light-dark(var(--popover), var(--card));
+  --mat: var(--muted);
+  --grid-line: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --selected: color-mix(in oklab, var(--primary) 15%, var(--background));
+  --selected-border: color-mix(in oklab, var(--primary) 58%, var(--border));
+  --ink-accent: light-dark(
+    color-mix(in oklab, var(--clay-ink) 75%, var(--foreground)),
+    color-mix(in oklab, var(--primary) 68%, var(--overlay-paper))
+  );
+  --action: light-dark(var(--clay-ink), var(--primary));
+  --subtle-ink: color-mix(
+    in oklab,
+    var(--foreground) 20%,
+    var(--muted-foreground)
+  );
+  --success: color-mix(in oklab, var(--violet) 62%, var(--foreground));
   --radius: 2px;
-  --lift: 0 3px 8px -4px #11192355;
+  --lift: 0 3px 8px -4px color-mix(in srgb, var(--overlay-ink) 33%, transparent);
   --ease-settle: cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 
@@ -88,6 +160,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-scrim: var(--overlay-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

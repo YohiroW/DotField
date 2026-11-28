@@ -37,7 +37,7 @@ test("layer and field navigation work from the keyboard and expose selection", a
   await page.keyboard.press("End");
   await expect(rows.last()).toBeFocused();
   await expect(rows.last()).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".field-owner")).toContainText("Steel blue / Ripples");
+  await expect(page.locator(".field-owner")).toContainText("Terracotta / Ripples");
   await page.keyboard.press("Home");
   await expect(rows.first()).toBeFocused();
   await expect(rows.first()).toHaveAttribute("aria-checked", "true");
@@ -361,19 +361,19 @@ test("visibility controls identify even identically named fields", async ({
   await page.getByLabel("Add field", { exact: true }).selectOption("noise");
   await page
     .getByRole("button", {
-      name: "Disable field 2, Noise in Steel blue / Ripples",
+      name: "Disable field 2, Noise in Terracotta / Ripples",
       exact: true,
     })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Enable field 2, Noise in Steel blue / Ripples",
+      name: "Enable field 2, Noise in Terracotta / Ripples",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: "Disable field 1, Noise in Steel blue / Ripples",
+      name: "Disable field 1, Noise in Terracotta / Ripples",
       exact: true,
     }),
   ).toBeVisible();
@@ -421,13 +421,13 @@ test("the field list deletes individual fields, including the last, with undo", 
   const count = await rows.count();
   await cards.nth(1).hover();
   await list
-    .getByRole("button", { name: "Delete field 2, Noise in Steel blue / Ripples" })
+    .getByRole("button", { name: "Delete field 2, Noise in Terracotta / Ripples" })
     .click();
   await expect(rows).toHaveCount(count - 1);
   await expect(selected).toHaveAttribute("data-row-id", id!);
   await cards.first().hover();
   await list
-    .getByRole("button", { name: "Delete field 1, Noise in Steel blue / Ripples" })
+    .getByRole("button", { name: "Delete field 1, Noise in Terracotta / Ripples" })
     .click();
   await expect(
     page.getByRole("heading", { name: "Layer properties" }),

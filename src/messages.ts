@@ -315,6 +315,7 @@ export const zhCN: Record<string, string> = {
   "Crossed grids": "错角干涉",
   "Star study": "星形实验",
   "Graphite / Ripples": "石墨灰 / 波纹",
+  "Terracotta / Ripples": "陶土橙 / 波纹",
   "Steel blue / Ripples": "钢蓝 / 波纹",
   "Graphite / Rotation": "石墨灰 / 旋转",
   "Forest / Ripples": "墨绿 / 波纹",
