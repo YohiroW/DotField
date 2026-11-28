@@ -46,7 +46,7 @@ Menus, controls, tooltips, notifications, errors, presets, and built-in default 
 
 ## Workspace and Basic Workflow
 
-1. Choose **Presets**, or use **File → New project**. Applying a preset replaces the current composition and can be undone.
+1. Open **Presets** in the top toolbar, select a preview, then choose **Apply preset**. You can undo the replacement. To start from scratch, use **File → New project**.
 2. Select a layer in the left panel. Its **Fields** section lists only the fields belonging to that layer; use **Add field** to add another.
 3. In the inspector's **Selection** tab, adjust **Pattern**, **Grid**, and **Appearance**. Select a field to edit its distribution, strength, and blend mode; use **Back to layer** to return.
 4. Expand **Pattern library** to import a custom pattern, or **Random variation** to vary individual cells.

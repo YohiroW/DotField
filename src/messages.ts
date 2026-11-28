@@ -7,8 +7,7 @@ export const zhCN: Record<string, string> = {
   "Compare source": "对照原图",
   "Comparison divider": "对照分隔线",
   Source: "原图",
-  "Preset library": "预设库",
-  "View all": "查看全部",
+  "Back to presets": "返回预设列表",
   "Preview {name}": "预览{name}",
   Cancel: "取消",
   "Apply preset": "应用预设",
@@ -129,8 +128,8 @@ export const zhCN: Record<string, string> = {
   "left edge": "左边缘",
   "Preview unavailable": "无法预览",
   "No layers yet": "还没有图层",
-  "Add a layer or choose a preset to get started.":
-    "添加图层或选择预设，开始创作。",
+  "Add a layer or open Presets in the toolbar.":
+    "可添加图层，或打开顶栏的“预设”。",
   "Choose a preset": "选择预设",
   "Deleted a layer by accident? Use Undo to bring it back.":
     "误删了图层？使用“撤销”即可恢复。",
@@ -250,7 +249,6 @@ export const zhCN: Record<string, string> = {
   "Close dialog": "关闭对话框",
   "Applying a preset replaces this composition. You can undo this change.":
     "应用预设将替换当前作品，可通过“撤销”恢复。",
-  Apply: "应用",
   "Canvas size": "画布尺寸",
   "Pattern cells": "网点数量",
   "Editable vector": "可编辑矢量图",

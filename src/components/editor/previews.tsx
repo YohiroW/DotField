@@ -4,23 +4,35 @@ import { preset, type Asset } from "@/model";
 import { generate } from "@/engine";
 import { paint } from "@/render";
 import { assetBox, assetImage } from "@/assets";
-export function PresetPreview({ index }: { index: number }) {
+export function PresetPreview({
+  index,
+  width = 300,
+}: {
+  index: number;
+  width?: number;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let alive = true;
     const p = preset(index),
       c = document.createElement("canvas");
-    paint(c, p, generate(p), 300, 240).then(() => {
+    paint(
+      c,
+      p,
+      generate(p),
+      width,
+      Math.round((width * p.height) / p.width),
+    ).then(() => {
       if (alive && ref.current) {
-        ref.current.width = 300;
-        ref.current.height = 240;
+        ref.current.width = c.width;
+        ref.current.height = c.height;
         ref.current.getContext("2d")!.drawImage(c, 0, 0);
       }
     });
     return () => {
       alive = false;
     };
-  }, [index]);
+  }, [index, width]);
   return <canvas ref={ref} />;
 }
 

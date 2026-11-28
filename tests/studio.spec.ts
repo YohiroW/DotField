@@ -205,7 +205,8 @@ test("small layout and preset selection", async ({ page }) => {
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   await expect(page.locator(".local-label")).toHaveText("Saved on this device");
   await page.getByRole("button", { name: "Presets", exact: true }).click();
-  await page.getByRole("button", { name: /07 Star study/ }).click();
+  await page.getByRole("button", { name: "Preview Star study" }).click();
+  await page.getByRole("button", { name: "Apply preset" }).click();
   await expect(page.getByLabel("Project name")).toHaveValue("Star study");
   await page.screenshot({
     path: "test-results/narrow-layout.png",
@@ -371,24 +372,39 @@ test("project import restores materials and rejects invalid projects", async ({
   await expect(page.getByLabel("Project name")).toHaveValue("Star study");
 });
 
-test("a shelf preview preserves the document until explicitly applied", async ({
+test("toolbar presets preview before applying and restore focus on back and cancel", async ({
   page,
 }) => {
   await page.goto("/");
   const name = page.getByLabel("Project name");
   await name.fill("Poster draft");
   await name.blur();
-  const tile = page.getByRole("button", { name: "Preview Gradient dots" });
-  await tile.click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "replaces this composition",
+  const trigger = page
+    .getByRole("banner")
+    .getByRole("button", { name: "Presets", exact: true });
+  await expect(page.getByRole("button", { name: /^Preview / })).toHaveCount(0);
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Presets" });
+  await expect(dialog.getByRole("button", { name: /^Preview / })).toHaveCount(
+    7,
   );
+  const tile = dialog.getByRole("button", { name: "Preview Gradient dots" });
+  await tile.click();
+  await expect(name).toHaveValue("Poster draft");
+  await expect(dialog).toContainText("replaces this composition");
+  const back = dialog.getByRole("button", { name: "Back to presets" });
+  await expect(back).toBeFocused();
+  await back.press("Enter");
+  await expect(tile).toBeFocused();
+  await tile.press("Enter");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(name).toHaveValue("Poster draft");
-  await expect(tile).toBeFocused();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
   await tile.click();
   await page.getByRole("button", { name: "Apply preset", exact: true }).click();
   await expect(name).toHaveValue("Gradient dots");
+  await expect(trigger).toBeFocused();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(name).toHaveValue("Poster draft");
 });

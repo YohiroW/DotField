@@ -1,6 +1,7 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { t, useLocale } from "@/i18n";
 import { presets, type Project } from "@/model";
-import { Download, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, X } from "lucide-react";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { EditorNotice, type Notice } from "./notice";
@@ -13,7 +14,6 @@ export default function ArtworkDialog({
   onClose,
   restoreFocus,
   onPreset,
-  previewIndex,
   exportFile,
   project,
   count,
@@ -27,7 +27,6 @@ export default function ArtworkDialog({
   onClose: () => void;
   restoreFocus: () => void;
   onPreset: (i: number) => void;
-  previewIndex: number | null;
   exportFile: (format: "png" | "svg") => void;
   project: Project;
   count: number;
@@ -38,6 +37,13 @@ export default function ArtworkDialog({
   setPngScale: (scale: number) => void;
 }) {
   const locale = useLocale();
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const selectedCard = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (previewIndex !== null) backButton.current?.focus();
+    else selectedCard.current?.focus();
+  }, [previewIndex]);
   const canPng = (scale: number) =>
     project.width * scale <= 8192 &&
     project.height * scale <= 8192 &&
@@ -65,7 +71,19 @@ export default function ArtworkDialog({
         }
       >
         <div className="modal-heading">
-          <div>
+          <div className="flex items-center gap-2">
+            {previewIndex !== null && (
+              <Button
+                ref={backButton}
+                variant="ghost"
+                size="icon"
+                aria-label={t("Back to presets")}
+                title={t("Back to presets")}
+                onClick={() => setPreviewIndex(null)}
+              >
+                <ArrowLeft size={17} />
+              </Button>
+            )}
             <DialogTitle>
               {modal === "presets"
                 ? previewIndex === null
@@ -89,10 +107,10 @@ export default function ArtworkDialog({
                 "Applying a preset replaces this composition. You can undo this change.",
               )}
             </p>
-            {previewIndex !== null ? (
+            {previewIndex !== null && (
               <>
-                <div className="my-4 overflow-hidden rounded-md">
-                  <PresetPreview index={previewIndex} />
+                <div className="preset-detail">
+                  <PresetPreview index={previewIndex} width={600} />
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" onClick={onClose}>
@@ -103,26 +121,29 @@ export default function ArtworkDialog({
                   </Button>
                 </div>
               </>
-            ) : (
-              <div className="preset-grid">
-                {presets.map((name, i) => (
-                  <Button
-                    variant="ghost"
-                    size="content"
-                    className="preset-card"
-                    key={name}
-                    onClick={() => onPreset(i)}
-                  >
-                    <PresetPreview index={i} />
-                    <div>
-                      <span>{String(i + 1).padStart(2, "0")}</span>
-                      <strong>{t(name)}</strong>
-                      <span className="preset-apply">{t("Apply")}</span>
-                    </div>
-                  </Button>
-                ))}
-              </div>
             )}
+            <div className="preset-grid" hidden={previewIndex !== null}>
+              {presets.map((name, i) => (
+                <Button
+                  variant="ghost"
+                  size="content"
+                  className="preset-card"
+                  key={name}
+                  aria-label={t("Preview {name}", { name: t(name) })}
+                  onClick={(event) => {
+                    selectedCard.current = event.currentTarget;
+                    setPreviewIndex(i);
+                  }}
+                >
+                  <PresetPreview index={i} />
+                  <div>
+                    <span>{String(i + 1).padStart(2, "0")}</span>
+                    <strong>{t(name)}</strong>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </div>
+                </Button>
+              ))}
+            </div>
           </>
         ) : (
           <>

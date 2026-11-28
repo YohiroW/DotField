@@ -46,10 +46,10 @@ test("empty composition stays usable and supports undo, add, presets and reload"
     path: "test-results/empty-composition.png",
     fullPage: true,
   });
-  await empty
-    .getByRole("button", { name: "Choose a preset", exact: true })
-    .click();
-  await page.getByRole("button", { name: /07 Star study/ }).click();
+  await expect(empty.getByRole("button")).toHaveCount(1);
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
+  await page.getByRole("button", { name: "Preview Star study" }).click();
+  await page.getByRole("button", { name: "Apply preset" }).click();
   await expect(page.getByLabel("Project name")).toHaveValue("Star study");
   await expect(empty).toHaveCount(0);
   expect(errors).toEqual([]);

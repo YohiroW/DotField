@@ -1,7 +1,6 @@
 import { SourceComparison } from "@/components/editor/source-comparison";
 import { ArtboardRulers } from "@/components/editor/artboard-rulers";
-import { PresetPreview } from "@/components/editor/previews";
-import { Columns2, ArrowUpRight, ScanLine, PenLine } from "lucide-react";
+import { Columns2, ScanLine, PenLine } from "lucide-react";
 import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
 import { LineController } from "@/components/editor/line-controller";
 import { RowDeleteReveal } from "@/components/editor/row-delete-reveal";
@@ -57,7 +56,6 @@ import {
   layer,
   field,
   preset,
-  presets,
   uid,
   labels,
 } from "@/model";
@@ -165,14 +163,11 @@ export function Workbench() {
     [notice, setNotice] = useState<Notice | null>(null),
     [modal, setModal] = useState<"presets" | "export" | null>(null),
     [busy, setBusy] = useState(false);
-  const [presetPreview, setPresetPreview] = useState<number | null>(null);
   const dialogOpener = useRef<HTMLButtonElement | null>(null);
   const openDialog = (
     which: "presets" | "export",
     opener: HTMLButtonElement,
-    preview: number | null = null,
   ) => {
-    setPresetPreview(preview);
     dialogOpener.current = opener;
     setModal(which);
   };
@@ -1324,39 +1319,6 @@ export function Workbench() {
                 )}
               </section>
             )}
-            <div className="left-spacer" />
-            {!compact && (
-              <section className="preset-shelf">
-                <div className="section-heading">
-                  <h2>{t("Preset library")}</h2>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => openDialog("presets", e.currentTarget)}
-                  >
-                    {t("View all")} <ArrowUpRight size={13} />
-                  </Button>
-                </div>
-                <div className="preset-samples">
-                  {[1, 3, 4, 6].map((i) => (
-                    <button
-                      type="button"
-                      key={i}
-                      aria-label={t("Preview {name}", { name: t(presets[i]) })}
-                      onClick={(e) => openDialog("presets", e.currentTarget, i)}
-                    >
-                      <PresetPreview index={i} />
-                      <span className="preset-caption">
-                        <span className="preset-index" aria-hidden="true">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        {t(presets[i])}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
           </aside>
           <main
             id="artwork"
@@ -1541,20 +1503,11 @@ export function Workbench() {
               >
                 <Layers size={32} aria-hidden="true" />
                 <h2 id="empty-composition-title">{t("No layers yet")}</h2>
-                <p>{t("Add a layer or choose a preset to get started.")}</p>
+                <p>{t("Add a layer or open Presets in the toolbar.")}</p>
                 <div className="canvas-empty-actions">
                   <Button variant="default" onClick={addLayer}>
                     <Plus size={15} aria-hidden="true" />
                     {t("Add layer")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={(event) =>
-                      openDialog("presets", event.currentTarget)
-                    }
-                  >
-                    <Grid2X2 size={15} aria-hidden="true" />
-                    {t("Choose a preset")}
                   </Button>
                 </div>
                 <span>
@@ -1937,7 +1890,6 @@ export function Workbench() {
               onClose={() => setModal(null)}
               restoreFocus={() => dialogOpener.current?.focus()}
               onPreset={applyPreset}
-              previewIndex={presetPreview}
               exportFile={exportFile}
               project={project}
               count={count}

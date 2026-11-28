@@ -84,7 +84,8 @@ test("legacy defaults translate without rewriting saved names and custom names s
   await language(page, "en");
   await expect(page.getByLabel("Project name")).toHaveValue("我的海报");
   await page.getByRole("button", { name: "Presets", exact: true }).click();
-  await page.getByRole("button", { name: /03 Radial bloom/ }).click();
+  await page.getByRole("button", { name: "Preview Radial bloom" }).click();
+  await page.getByRole("button", { name: "Apply preset" }).click();
   await language(page, "zh-CN");
   await expect(page.getByLabel("项目名称")).toHaveValue("径向聚集");
 });
