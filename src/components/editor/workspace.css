@@ -1711,3 +1711,20 @@
     grid-template-rows: minmax(250px, 50dvh) minmax(250px, 60dvh);
   }
 }
+
+@media (max-width: 380px) and (pointer: coarse) {
+  .canvas-toolbar:has(.compare-tool) {
+    gap: 0;
+    padding-inline: 2px;
+  }
+  .canvas-toolbar:has(.compare-tool) [data-slot="separator"] {
+    display: none;
+  }
+  .canvas-toolbar:has(.compare-tool) .zoom-value {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 2px);
+    border-radius: 4px;
+    background: var(--control);
+  }
+}

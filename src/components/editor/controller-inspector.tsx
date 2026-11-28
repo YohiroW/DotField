@@ -66,11 +66,6 @@ export function ControllerInspector({
   return (
     <section>
       <div className="property-heading">{t("Line controller")}</div>
-      <p className="control-hint">
-        {t(
-          "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.",
-        )}
-      </p>
       <OptionField
         label={t("Control target")}
         value={line.target}
@@ -97,6 +92,11 @@ export function ControllerInspector({
         suffix="px"
         onChange={(v) => change({ scale: v / unit })}
       />
+      <p className="control-hint">
+        {t(
+          "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.",
+        )}
+      </p>
       <div className="line-coordinates">
         <NumericParameter
           label={t("Start X")}

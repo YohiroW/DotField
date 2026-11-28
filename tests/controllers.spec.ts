@@ -225,3 +225,26 @@ test("the arrow edits line handles without redrawing the line on background drag
   await page.mouse.up();
   await expect(x).toHaveValue(initial);
 });
+
+test("mobile line editing exposes drawing and the radius without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Draw line controller" }).click();
+  const radius = page.getByLabel("Influence radius", { exact: true });
+  await expect(radius).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByLabel("Control target", { exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Artwork" })
+    .click();
+  await page
+    .getByRole("button", { name: "Select or move field center" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Draw line controller" }),
+  ).toHaveAttribute("aria-pressed", "false");
+});

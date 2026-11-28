@@ -1443,23 +1443,21 @@ export function Workbench() {
               >
                 <MousePointer2 size={17} />
               </ToolButton>
-              {!compact && (
-                <ToolButton
-                  title={t("Draw line controller")}
-                  pressed={tool === "line" && activeField?.kind === "line"}
-                  disabled={
-                    !active ||
-                    (active.fields.length >= 8 && activeField?.kind !== "line")
-                  }
-                  onClick={() => {
-                    setTool("line");
-                    if (activeField?.kind !== "line") addField("line");
-                    else revealInspector();
-                  }}
-                >
-                  <PenLine size={17} />
-                </ToolButton>
-              )}
+              <ToolButton
+                title={t("Draw line controller")}
+                pressed={tool === "line" && activeField?.kind === "line"}
+                disabled={
+                  !active ||
+                  (active.fields.length >= 8 && activeField?.kind !== "line")
+                }
+                onClick={() => {
+                  setTool("line");
+                  if (activeField?.kind !== "line") addField("line");
+                  else revealInspector();
+                }}
+              >
+                <PenLine size={17} />
+              </ToolButton>
               <ToolButton
                 title={t("Pan canvas")}
 
@@ -1474,6 +1472,7 @@ export function Workbench() {
               />
               {photoField && compareSource && compareAsset && (
                 <ToolButton
+                  className="compare-tool"
                   title={t("Compare source")}
                   pressed={comparing}
                   onClick={() =>

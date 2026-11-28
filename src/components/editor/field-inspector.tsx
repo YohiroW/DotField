@@ -52,6 +52,11 @@ export function FieldInspector({
   const { begin, end } = useContext(EditContext);
   return (
     <>
+      <ControllerInspector
+        field={activeField}
+        project={project}
+        change={setField}
+      />
       <section>
         <div className="property-heading">
           <span>
@@ -158,11 +163,6 @@ export function FieldInspector({
           </Button>
         </div>
       </section>
-      <ControllerInspector
-        field={activeField}
-        project={project}
-        change={setField}
-      />
       {!(["uniform", "photo", "line"] as FieldKind[]).includes(
         activeField.kind,
       ) && (
