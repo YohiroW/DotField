@@ -1,7 +1,9 @@
 import { InspectorSection } from "./navigation";
 import { CoordinateParameter } from "./coordinate-parameter";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { localizedName, t } from "@/i18n";
-import type { Field, PhotoSettings, Project } from "@/model";
+import type { Field, LineSettings, PhotoSettings, Project } from "@/model";
 import { NumericParameter, OptionField } from "./controls";
 
 export function ControllerInspector({
@@ -92,6 +94,27 @@ export function ControllerInspector({
         suffix="px"
         onChange={(v) => change({ scale: v / unit })}
       />
+      <OptionField
+        label={t("Affected side")}
+        value={line.side ?? "both"}
+        options={{
+          both: t("Both sides"),
+          left: t("Left of line"),
+          right: t("Right of line"),
+        }}
+        onChange={(side) =>
+          change({ line: { ...line, side: side as LineSettings["side"] } })
+        }
+      />
+      <Label className="check-row">
+        <span>{t("Infinite extension")}</span>
+        <Checkbox
+          checked={line.infinite ?? false}
+          onCheckedChange={(v) =>
+            change({ line: { ...line, infinite: v === true } })
+          }
+        />
+      </Label>
       <p className="control-hint">
         {t(
           "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.",

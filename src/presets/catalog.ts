@@ -251,6 +251,34 @@ export const presets: readonly ((project: Project) => ProjectLayer[])[] = [
     const source = hiddenSource(p, sunburst);
     return [{ ...photoHalftoneLayer(source), ...radialGrid }, source];
   },
+  function cobaltEscarpment(p) {
+    p.background = "#f8f1df";
+    return [
+      ink(
+        {
+          name: "Cobalt escarpment",
+          color: "#2049a8",
+          grid: "hex",
+          spacing: 24,
+          max: 28,
+        },
+        {
+          ...field("line"),
+          x: 0.38,
+          y: 0.55,
+          scale: 0.43,
+          line: {
+            endX: 0.6,
+            endY: 0.39,
+            target: "size",
+            rotation: 90,
+            side: "right",
+            infinite: true,
+          },
+        },
+      ),
+    ];
+  },
 ];
 
 export function preset(index = 0): Project {

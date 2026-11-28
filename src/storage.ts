@@ -254,6 +254,10 @@ export async function validateProject(input: unknown): Promise<Project> {
           line &&
             number(line.endX, 0, 1) &&
             number(line.endY, 0, 1) &&
+            (line.side === undefined ||
+              ["both", "left", "right"].includes(line.side)) &&
+            (line.infinite === undefined ||
+              typeof line.infinite === "boolean") &&
             ["size", "rotation"].includes(line.target) &&
             number(line.rotation, -180, 180),
           "Line controller",

@@ -154,6 +154,7 @@ const defaultNames = [
   "Halftone layer",
   ...legacyPresetNames,
   "Black plate",
+  "Cobalt escarpment",
   "Vermilion plate",
   "Teal plate",
   "Ultramarine plate",

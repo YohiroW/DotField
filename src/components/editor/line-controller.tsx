@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from "react";
+import { useId, useRef, type PointerEvent } from "react";
 import { clamp } from "@/engine";
 import { t } from "@/i18n";
 import type { Field } from "@/model";
@@ -34,6 +34,7 @@ export function LineController({
     pointerId: number;
   } | null>(null);
   const line = field.line!;
+  const sideClipId = useId();
   const a = { x: field.x * width, y: field.y * height };
   const b = { x: line.endX * width, y: line.endY * height };
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -43,9 +44,14 @@ export function LineController({
     : { x: 0, y: 1 };
   const unit = Math.min(width, height);
   const radius = field.scale * unit;
+  const oneSided =
+    length > 0 && (line.side === "left" || line.side === "right");
+  const sideSign = oneSided && line.side === "left" ? -1 : 1;
+  const extension = length > 0 && line.infinite ? Math.hypot(width, height) : 0;
+  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
   const widthPoint = {
-    x: mid.x + radius * normal.x,
-    y: mid.y + radius * normal.y,
+    x: mid.x + sideSign * radius * normal.x,
+    y: mid.y + sideSign * radius * normal.y,
   };
   function position(e: PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -165,17 +171,39 @@ export function LineController({
         }
       }}
     >
-      <line
-        x1={a.x}
-        y1={a.y}
-        x2={b.x}
-        y2={b.y}
-        stroke="var(--overlay-paper)"
-        opacity=".09"
-        strokeWidth={2 * radius}
-        strokeLinecap="round"
+      <g
+        transform={`translate(${a.x} ${a.y}) rotate(${angle})`}
         pointerEvents="none"
-      />
+      >
+        {oneSided && (
+          <clipPath id={sideClipId}>
+            <rect
+              x={-extension - radius}
+              y={sideSign < 0 ? -radius : 0}
+              width={length + 2 * (extension + radius)}
+              height={radius}
+            />
+          </clipPath>
+        )}
+        <line
+          x1={-extension}
+          x2={length + extension}
+          stroke="var(--overlay-paper)"
+          opacity=".09"
+          strokeWidth={2 * radius}
+          strokeLinecap="round"
+          clipPath={oneSided ? `url(#${sideClipId})` : undefined}
+        />
+        {extension > 0 && (
+          <line
+            x1={-extension}
+            x2={length + extension}
+            className="line-radius"
+            opacity=".65"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+      </g>
       <line
         className="line-track"
         x1={a.x}

@@ -62,6 +62,8 @@ Use Tab to move between controls. With a layer or field selection row focused, U
 
 **Draw a line controller.** Select a halftone layer, then choose **Fields → Add field → Line controller**. Drag across the artwork to draw. Drag an endpoint to reshape the line, its middle to move it, or its side handle to change the radius. The inspector accepts exact artboard pixels. One drag is one undo step. Choose **Control target → Pattern rotation** to turn an asymmetric stamp locally. Size fields continue to determine its diameter.
 
+Choose **Affected side** to apply the field on the left or right as you look from start to end. Enable **Infinite extension** to continue the gradient past both endpoints. The radius still sets its width. Try the eleventh preset, Cobalt escarpment, and switch sides to flip the blue dots across the diagonal.
+
 To start a separate composition, choose **New from photo** in the toolbar and pick a local PNG, JPEG or WebP. It opens with editable dots fitted to the image, and Undo restores the previous composition.
 
 **Sample a photograph.** Add a PNG, JPEG or WebP image layer and click **Create photo halftone**. The editor keeps the original as a hidden source and selects a new dot layer’s photo field. Adjust contrast, invert the tones or pick a color channel. **Compare source** splits the preview at a draggable divider. Use the arrow keys on the divider for fine adjustments. SVG and PNG always export the composition.

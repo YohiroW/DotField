@@ -91,6 +91,39 @@ test("draw and reshape a line, undo the gesture and reopen its editable coordina
     page.getByLabel("Rotation at line", { exact: true }),
   ).toHaveValue("67");
 });
+test("edits the one-sided preset and reopens its line settings", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Preview preset 11", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Apply preset" }).click();
+  const edit = page.getByLabel("Edit Line controller", { exact: true });
+  await edit.click();
+  const side = page.getByLabel("Affected side");
+  const infinite = page.getByRole("checkbox", { name: "Infinite extension" });
+  await expect(side).toHaveValue("right");
+  await expect(infinite).toBeChecked();
+  const svg = await exportArtwork(page, "SVG");
+  await side.selectOption("left");
+  expect(await exportArtwork(page, "SVG")).not.toEqual(svg);
+  await infinite.uncheck();
+  const p = await currentProject(page);
+  expect(p.layers[0].fields[0].line).toMatchObject({
+    side: "left",
+    infinite: false,
+  });
+  await page.locator('input[accept=".json"]').setInputFiles({
+    name: "cobalt.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(p)),
+  });
+  await edit.click();
+  await expect(side).toHaveValue("left");
+  await expect(infinite).not.toBeChecked();
+});
 test("photo tone inverts a grayscale ramp in both exports and survives autosave", async ({
   page,
 }) => {

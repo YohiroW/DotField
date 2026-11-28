@@ -11,6 +11,8 @@ export type Blend = "replace" | "add" | "multiply" | "max" | "min";
 export interface LineSettings {
   endX: number;
   endY: number;
+  side?: "both" | "left" | "right";
+  infinite?: boolean;
   target: "size" | "rotation";
   rotation: number;
 }

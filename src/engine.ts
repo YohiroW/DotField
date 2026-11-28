@@ -29,7 +29,7 @@ export function sampler(
   f: Field,
   p: Pick<Project, "width" | "height">,
   photos?: ReadonlyMap<string, Sampler>,
-): Sampler {
+): (x: number, y: number) => number | null {
   if (f.kind === "photo") return photos?.get(f.id) ?? (() => 0);
   if (f.kind === "line") {
     const segment = f.line!;
@@ -40,10 +40,20 @@ export function sampler(
     const lengthSquared = dx * dx + dy * dy;
     const radius = f.scale * Math.min(p.width, p.height);
     return (x, y) => {
-      const along = lengthSquared
-        ? clamp(((x - ax) * dx + (y - ay) * dy) / lengthSquared)
+      const px = x - ax,
+        py = y - ay;
+      // In artwork coordinates Y increases downwards, so positive is on the right.
+      const side = dx * py - dy * px;
+      if (
+        (segment.side === "left" && side > 0) ||
+        (segment.side === "right" && side < 0)
+      )
+        return null;
+      const projection = lengthSquared
+        ? (px * dx + py * dy) / lengthSquared
         : 0;
-      const distance = Math.hypot(x - ax - along * dx, y - ay - along * dy);
+      const along = segment.infinite ? projection : clamp(projection);
+      const distance = Math.hypot(px - along * dx, py - along * dy);
       const t = clamp(1 - distance / radius);
       const smooth = t * t * (3 - 2 * t);
       return f.invert ? 1 - smooth : smooth;
@@ -94,14 +104,16 @@ export function layerSampler(
     .filter((f) => f.enabled && !rotates(f))
     .map((f) => ({ f, fn: sampler(f, p, photos) }));
   return (x: number, y: number) => {
-    let t = 0;
-    fs.forEach(({ f, fn }, i) => {
+    let t: number | undefined;
+    for (const { f, fn } of fs) {
+      const value = fn(x, y);
+      if (value === null) continue;
       t =
-        i === 0
-          ? clamp(fn(x, y) * f.strength)
-          : mix(t, fn(x, y), f.blend, f.strength);
-    });
-    return Math.pow(t, l.gamma);
+        t === undefined
+          ? clamp(value * f.strength)
+          : mix(t, value, f.blend, f.strength);
+    }
+    return Math.pow(t ?? 0, l.gamma);
   };
 }
 export interface Instance {
@@ -239,7 +251,7 @@ export function generate(
               rotation:
                 rotations.reduce(
                   (angle, field) =>
-                    angle + field.amount * field.sample(baseX, baseY),
+                    angle + field.amount * (field.sample(baseX, baseY) ?? 0),
                   0,
                 ) +
                 (jitter?.rotation ? (random(3) * 2 - 1) * jitter.rotation : 0),
