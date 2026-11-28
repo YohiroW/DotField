@@ -3,8 +3,7 @@ import { readFile } from "node:fs/promises";
 import { blank } from "../src/model";
 
 async function language(page: Page, locale: "en" | "zh-CN") {
-  await page.getByRole("button", { name: /^(File|文件)$/ }).click();
-  await page.getByRole("menuitem", { name: /^(Language|语言)$/ }).click();
+  await page.getByRole("button", { name: /^(Language|语言)$/ }).click();
   await page
     .getByRole("menuitemradio", {
       name: locale === "en" ? "English" : "简体中文",
@@ -131,9 +130,58 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
     ),
   ).toBe(true);
   await page.getByRole("button", { name: /^(File|文件)$/ }).click();
-  await expect(page.getByRole("menuitem", { name: "语言" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "语言" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "语言", exact: true }).click();
+  await expect(
+    page.getByRole("menuitemradio", { name: "跟随浏览器语言" }),
+  ).toBeVisible();
   const menu = await page.getByRole("menu").boundingBox();
   expect(menu!.x).toBeGreaterThanOrEqual(0);
   expect(menu!.x + menu!.width).toBeLessThanOrEqual(320);
   await page.screenshot({ path: "test-results/localization-zh-mobile.png" });
+});
+
+test.describe("browser language preference", () => {
+  test.use({ locale: "zh-CN" });
+
+  test("follows browser changes, keeps manual choices and can resume following", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.getByRole("button", { name: "语言", exact: true }).click();
+    await expect(
+      page.getByRole("menuitemradio", { name: "跟随浏览器语言" }),
+    ).toBeChecked();
+    await page.keyboard.press("Escape");
+
+    await language(page, "en");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("languagechange")),
+    );
+    await page.getByRole("button", { name: "Language", exact: true }).click();
+    await expect(
+      page.getByRole("menuitemradio", { name: "English" }),
+    ).toBeChecked();
+    await page
+      .getByRole("menuitemradio", { name: "Follow browser language" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "languages", {
+        value: ["fr-FR", "en-GB"],
+      });
+      window.dispatchEvent(new Event("languagechange"));
+    });
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByRole("button", { name: "Language", exact: true }).click();
+    await expect(
+      page.getByRole("menuitemradio", { name: "Follow browser language" }),
+    ).toBeChecked();
+  });
 });

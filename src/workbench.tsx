@@ -65,7 +65,7 @@ import { paint, exportSvg, exportPng, download } from "@/render";
 import { readPicture, readAsset, cropAsset } from "@/assets";
 import { loadLocal, saveLocal, validateProject } from "@/storage";
 
-import { FileMenu } from "@/components/editor/navigation";
+import { FileMenu, LanguageMenu } from "@/components/editor/navigation";
 import { useCompactLayout } from "@/components/editor/use-compact-layout";
 import {
   fieldIcons,
@@ -845,6 +845,7 @@ export function Workbench() {
             <span className="status-dot" />
             {t(saveStatus)}
           </span>
+          <LanguageMenu />
           <div className="header-actions">
             <Button
               variant="ghost"

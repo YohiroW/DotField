@@ -6,7 +6,7 @@ import {
   Languages,
   Save,
 } from "lucide-react";
-import { t, useLocale, setLocale } from "@/i18n";
+import { t, useLanguagePreference, setLocale } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -18,10 +18,6 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
@@ -65,7 +61,6 @@ export function FileMenu({
   onOpen: () => void;
   onSave: () => void;
 }) {
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const focusLastCommand = useRef(false);
   const saveItem = useRef<HTMLDivElement>(null);
@@ -115,29 +110,45 @@ export function FileMenu({
         <p className="px-2 pb-1 text-xs text-muted-foreground">
           {t("Save a portable copy to your device.")}
         </p>
-        <DropdownMenuSeparator />
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Languages size={16} />
-            {t("Language")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent collisionPadding={8}>
-            <DropdownMenuRadioGroup
-              aria-label={t("Language")}
-              value={locale}
-              onValueChange={(value) =>
-                setLocale(value === "zh-CN" ? "zh-CN" : "en")
-              }
-            >
-              <DropdownMenuRadioItem value="en" lang="en">
-                English
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="zh-CN" lang="zh-CN">
-                简体中文
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function LanguageMenu() {
+  const preference = useLanguagePreference();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="language-trigger"
+          aria-label={t("Language")}
+          title={t("Language")}
+        >
+          <Languages size={17} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} collisionPadding={8}>
+        <DropdownMenuRadioGroup
+          aria-label={t("Language")}
+          value={preference}
+          onValueChange={(value) => {
+            if (value === "auto" || value === "en" || value === "zh-CN")
+              setLocale(value);
+          }}
+        >
+          <DropdownMenuRadioItem value="auto">
+            {t("Follow browser language")}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="en" lang="en">
+            English
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="zh-CN" lang="zh-CN">
+            简体中文
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

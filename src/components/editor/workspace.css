@@ -101,11 +101,13 @@
   background: var(--primary);
   border-radius: 50%;
 }
+.language-trigger {
+  margin-inline-start: auto;
+}
 .header-actions {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
 }
 .main-layout {
   display: grid;

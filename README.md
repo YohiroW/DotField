@@ -40,7 +40,7 @@ The static site is written to `dist/`. Serve that directory with a static web se
 
 ## Language
 
-Open **File → Language** and choose **English** or **简体中文**. English is the default. The interface updates immediately without reloading, and the preference is remembered in the same browser for this site.
+The editor follows the browser’s preferred languages, using Simplified Chinese or English and falling back to English. Use the language icon in the top toolbar to choose a language for this browser. Choose **Follow browser language** to switch back to automatic selection.
 
 Menus, controls, tooltips, notifications, errors, presets, and built-in default names follow the selected language. Recognized default names from older projects also display in the selected language without rewriting the saved names. User-defined names and imported filenames retain their original text.
 

@@ -2,33 +2,57 @@ import { useSyncExternalStore } from "react";
 import { zhCN } from "./messages";
 
 export type Locale = "en" | "zh-CN";
+export type LanguagePreference = Locale | "auto";
 export const languageStorageKey = "halftone-language";
 export type Message = {
   key: string;
   values?: Record<string, string | number | Message>;
 };
 const listeners = new Set<() => void>();
-let locale: Locale = readLocale();
+let preference = readPreference();
+let locale = resolveLocale();
 
-function readLocale(): Locale {
+function readPreference(): LanguagePreference {
   try {
-    return localStorage.getItem(languageStorageKey) === "zh-CN"
-      ? "zh-CN"
-      : "en";
+    const stored = localStorage.getItem(languageStorageKey);
+    if (stored === "en" || stored === "zh-CN") return stored;
   } catch {
-    return "en";
+    // Use browser preferences if storage is unavailable.
   }
+  return "auto";
 }
 
-export function setLocale(next: Locale) {
-  if (next !== "en" && next !== "zh-CN") return;
-  locale = next;
-  try {
-    localStorage.setItem(languageStorageKey, next);
-  } catch {
-    // The language still works for this session when storage is unavailable.
+export function matchBrowserLocale(languages: readonly string[]): Locale {
+  for (const language of languages) {
+    const base = language.split("-")[0].toLowerCase();
+    if (base === "zh") return "zh-CN";
+    if (base === "en") return "en";
   }
+  return "en";
+}
+
+function resolveLocale(): Locale {
+  if (preference !== "auto") return preference;
+  if (typeof navigator === "undefined") return "en";
+  return matchBrowserLocale(
+    navigator.languages?.length ? navigator.languages : [navigator.language],
+  );
+}
+
+function refreshLocale() {
+  locale = resolveLocale();
   listeners.forEach((listener) => listener());
+}
+
+export function setLocale(next: LanguagePreference) {
+  preference = next;
+  try {
+    if (next === "auto") localStorage.removeItem(languageStorageKey);
+    else localStorage.setItem(languageStorageKey, next);
+  } catch {
+    // The choice still works for this session when storage is unavailable.
+  }
+  refreshLocale();
 }
 
 function subscribe(listener: () => void) {
@@ -39,11 +63,22 @@ function subscribe(listener: () => void) {
 }
 
 if (typeof window !== "undefined") {
+  window.addEventListener("languagechange", () => {
+    if (preference === "auto") refreshLocale();
+  });
   window.addEventListener("storage", (event) => {
     if (event.key !== languageStorageKey && event.key !== null) return;
-    locale = readLocale();
-    listeners.forEach((listener) => listener());
+    preference = readPreference();
+    refreshLocale();
   });
+}
+
+export function useLanguagePreference() {
+  return useSyncExternalStore(
+    subscribe,
+    () => preference,
+    () => "auto" as const,
+  );
 }
 
 export function useLocale() {

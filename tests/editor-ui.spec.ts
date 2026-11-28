@@ -234,7 +234,7 @@ test.describe("touch controls", () => {
   });
 });
 
-test("default interface is English and desktop typography remains readable", async ({
+test("English browser shows English controls and readable desktop typography", async ({
   page,
 }) => {
   await page.goto("/");

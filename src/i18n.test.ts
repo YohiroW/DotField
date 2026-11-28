@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { errorMessage, localizedName, t } from "./i18n";
+import { errorMessage, localizedName, matchBrowserLocale, t } from "./i18n";
 import { zhCN } from "./messages";
 
 describe("localization", () => {
+  it("matches regional languages in preference order and falls back to English", () => {
+    expect(matchBrowserLocale(["fr", "zh-Hans-SG", "en-US"])).toBe("zh-CN");
+    expect(matchBrowserLocale(["en-GB", "zh-CN"])).toBe("en");
+    expect(matchBrowserLocale(["zh-TW"])).toBe("zh-CN");
+    expect(matchBrowserLocale(["de-DE"])).toBe("en");
+    expect(matchBrowserLocale([])).toBe("en");
+  });
+
   it("keeps every interpolation available in both languages", () => {
     const placeholders = (s: string) =>
       [...s.matchAll(/\{\w+\}/g)].map(([key]) => key).sort();
