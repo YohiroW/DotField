@@ -208,13 +208,24 @@ export function field(kind: FieldKind = "radial"): Field {
     detail: 3,
   };
 }
+// Artwork colors are saved with the project and stay fixed across UI themes.
+const printColors = {
+  paper: "#f4f5f5",
+  mist: "#dce4e8",
+  graphite: "#252b32",
+  steel: "#527da1",
+  ice: "#adc9da",
+  teal: "#326a70",
+  navy: "#293e50",
+};
+
 export function layer(): Layer {
   return {
     id: uid(),
     name: "Halftone layer",
     kind: "dots",
     visible: true,
-    color: "#ed754b",
+    color: printColors.steel,
     opacity: 1,
     blend: "normal",
     shape: "circle",
@@ -249,9 +260,9 @@ export function blank(): Project & { layers: Layer[] } {
     name: "Untitled",
     width: 1200,
     height: 1200,
-    background: "#f4efdf",
+    background: printColors.paper,
     transparent: false,
-    layers: [{ ...layer(), color: "#252c29" }],
+    layers: [{ ...layer(), color: printColors.graphite }],
     assets: [],
   };
 }
@@ -268,8 +279,8 @@ export function preset(index = 0): Project & { layers: Layer[] } {
   const p = blank();
   p.name = presets[index];
   const a = p.layers[0] as Layer;
-  a.color = "#ef754c";
   if (index === 0) {
+    a.color = printColors.steel;
     a.fields = [
       { ...field("rings"), x: 0.32, y: 0.55, frequency: 2.1, scale: 1.2 },
       { ...field("noise"), blend: "multiply", strength: 0.38 },
@@ -277,8 +288,8 @@ export function preset(index = 0): Project & { layers: Layer[] } {
     a.spacing = 20;
     a.max = 24;
     const b = layer();
-    b.name = "Forest / Ripples";
-    b.color = "#234d43";
+    b.name = "Graphite / Ripples";
+    b.color = printColors.graphite;
     b.blend = "multiply";
     b.angle = 30;
     b.spacing = 23;
@@ -286,7 +297,7 @@ export function preset(index = 0): Project & { layers: Layer[] } {
     b.fields = [
       { ...field("rings"), x: 0.7, y: 0.45, frequency: 1.6, scale: 1.2 },
     ];
-    a.name = "Coral / Ripples";
+    a.name = "Steel blue / Ripples";
     p.layers.push(b);
   }
   if (index === 1) {
@@ -296,32 +307,39 @@ export function preset(index = 0): Project & { layers: Layer[] } {
   if (index === 2) {
     a.fields = [field("radial")];
     a.grid = "hex";
-    a.color = "#234d43";
+    p.background = printColors.graphite;
+    a.color = printColors.ice;
   }
   if (index === 3) {
     a.fields = [{ ...field("noise"), scale: 0.42, detail: 4 }];
-    a.color = "#536bc0";
+    p.background = printColors.mist;
+    a.color = printColors.steel;
     a.max = 27;
   }
   if (index === 4) {
+    a.color = printColors.teal;
     a.fields = [{ ...field("waves"), angle: 35, frequency: 3 }];
     a.shape = "diamond";
     a.max = 25;
   }
   if (index === 5) {
+    p.background = printColors.mist;
+    a.color = printColors.steel;
     a.fields = [{ ...field("uniform"), strength: 0.65 }];
     a.spacing = 20;
     a.max = 19;
     const b = structuredClone(a);
     b.id = uid();
-    b.name = "Forest / Rotation";
-    b.color = "#234d43";
+    b.name = "Graphite / Rotation";
+    b.color = printColors.graphite;
     b.angle = 12;
     b.blend = "multiply";
     b.fields[0].id = uid();
     p.layers.push(b);
   }
   if (index === 6) {
+    p.background = printColors.navy;
+    a.color = printColors.paper;
     const id = uid();
     p.assets.push({
       id,

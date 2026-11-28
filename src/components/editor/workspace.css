@@ -256,7 +256,7 @@
   justify-content: center;
   width: 36px;
   height: 40px;
-  background: #e6e8e9;
+  background-color: var(--artwork-paper);
   border-radius: var(--radius);
   overflow: hidden;
   flex: none;
@@ -419,7 +419,7 @@
   flex: none;
   outline: 1px solid color-mix(in srgb, var(--foreground) 32%, transparent);
   box-shadow: var(--lift);
-  background: #f4efdf;
+  background-color: var(--artwork-paper);
 }
 .artboard canvas {
   width: 100%;

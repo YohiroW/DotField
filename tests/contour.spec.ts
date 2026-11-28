@@ -115,7 +115,7 @@ test("image shortcut creates a bound backing and persists controls", async ({
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   // Isolate the backing from the startup preset for visual QA.
-  for (const name of ["Coral / Ripples", "Forest / Ripples"]) {
+  for (const name of ["Steel blue / Ripples", "Graphite / Ripples"]) {
     await page
       .locator(".layer-card")
       .filter({ hasText: name })

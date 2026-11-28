@@ -97,7 +97,9 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
   await language(page, "zh-CN");
   await page.getByText("随机变化", { exact: true }).click();
   await expect(page.getByLabel("启用随机变化")).toBeVisible();
-  await expect(page.locator("body")).not.toContainText("Forest / Ripples");
+  await expect(
+    page.getByRole("radio", { name: "选择图层 石墨灰 / 波纹", exact: true }),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "画布", exact: true }).click();
   await expect(page.getByLabel("宽高比")).toHaveValue("1200x1200");
   await page.getByRole("tab", { name: "当前选择", exact: true }).click();

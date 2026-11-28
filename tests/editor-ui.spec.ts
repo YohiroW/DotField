@@ -37,7 +37,7 @@ test("layer and field navigation work from the keyboard and expose selection", a
   await page.keyboard.press("End");
   await expect(rows.last()).toBeFocused();
   await expect(rows.last()).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".field-owner")).toContainText("Coral / Ripples");
+  await expect(page.locator(".field-owner")).toContainText("Steel blue / Ripples");
   await page.keyboard.press("Home");
   await expect(rows.first()).toBeFocused();
   await expect(rows.first()).toHaveAttribute("aria-checked", "true");
@@ -47,7 +47,7 @@ test("layer and field navigation work from the keyboard and expose selection", a
     page.getByRole("heading", { name: "Field properties" }),
   ).toBeVisible();
   await expect(page.locator(".inspector-context")).toContainText(
-    "Forest / Ripples",
+    "Graphite / Ripples",
   );
   await page.getByRole("button", { name: "Back to layer" }).click();
   await expect(
@@ -348,32 +348,32 @@ test("visibility controls identify even identically named fields", async ({
   await page.goto("/");
   await page
     .getByRole("button", {
-      name: "Hide layer 1, Forest / Ripples",
+      name: "Hide layer 1, Graphite / Ripples",
       exact: true,
     })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Show layer 1, Forest / Ripples",
+      name: "Show layer 1, Graphite / Ripples",
       exact: true,
     }),
   ).toBeVisible();
   await page.getByLabel("Add field", { exact: true }).selectOption("noise");
   await page
     .getByRole("button", {
-      name: "Disable field 2, Noise in Coral / Ripples",
+      name: "Disable field 2, Noise in Steel blue / Ripples",
       exact: true,
     })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Enable field 2, Noise in Coral / Ripples",
+      name: "Enable field 2, Noise in Steel blue / Ripples",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: "Disable field 1, Noise in Coral / Ripples",
+      name: "Disable field 1, Noise in Steel blue / Ripples",
       exact: true,
     }),
   ).toBeVisible();

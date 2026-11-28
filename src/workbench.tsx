@@ -892,7 +892,10 @@ export function Workbench() {
   };
   return (
     <EditContext.Provider value={{ begin, end }}>
-      <div className="app">
+      <div
+        className="app"
+        style={{ "--artwork-paper": project.background } as React.CSSProperties}
+      >
         <a className="skip-link" href="#artwork">
           {t("Skip to artwork")}
         </a>
@@ -1074,7 +1077,9 @@ export function Workbench() {
                     })}
                   >
                     <div
-                      className="layer-thumb"
+                      className={
+                        "layer-thumb" + (project.transparent ? " checker" : "")
+                      }
                       style={
                         {
                           "--ink": l.kind === "dots" ? l.color : "#ccc",
