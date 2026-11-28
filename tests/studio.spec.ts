@@ -370,3 +370,25 @@ test("project import restores materials and rejects invalid projects", async ({
   );
   await expect(page.getByLabel("Project name")).toHaveValue("Star study");
 });
+
+test("a shelf preview preserves the document until explicitly applied", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const name = page.getByLabel("Project name");
+  await name.fill("Poster draft");
+  await name.blur();
+  const tile = page.getByRole("button", { name: "Preview Gradient dots" });
+  await tile.click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "replaces this composition",
+  );
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(name).toHaveValue("Poster draft");
+  await expect(tile).toBeFocused();
+  await tile.click();
+  await page.getByRole("button", { name: "Apply preset", exact: true }).click();
+  await expect(name).toHaveValue("Gradient dots");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(name).toHaveValue("Poster draft");
+});

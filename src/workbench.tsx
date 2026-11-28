@@ -141,11 +141,14 @@ export function Workbench() {
     [notice, setNotice] = useState<Message | null>(null),
     [modal, setModal] = useState<"presets" | "export" | null>(null),
     [busy, setBusy] = useState(false);
+  const [presetPreview, setPresetPreview] = useState<number | null>(null);
   const dialogOpener = useRef<HTMLButtonElement | null>(null);
   const openDialog = (
     which: "presets" | "export",
     opener: HTMLButtonElement,
+    preview: number | null = null,
   ) => {
+    setPresetPreview(preview);
     dialogOpener.current = opener;
     setModal(which);
   };
@@ -1209,8 +1212,8 @@ export function Workbench() {
                     <button
                       type="button"
                       key={i}
-                      aria-label={t("Apply {name}", { name: t(presets[i]) })}
-                      onClick={() => applyPreset(i)}
+                      aria-label={t("Preview {name}", { name: t(presets[i]) })}
+                      onClick={(e) => openDialog("presets", e.currentTarget, i)}
                     >
                       <PresetPreview index={i} />
                       <span>{t(presets[i])}</span>
@@ -1791,6 +1794,7 @@ export function Workbench() {
               onClose={() => setModal(null)}
               restoreFocus={() => dialogOpener.current?.focus()}
               onPreset={applyPreset}
+              previewIndex={presetPreview}
               exportFile={exportFile}
               project={project}
               count={count}

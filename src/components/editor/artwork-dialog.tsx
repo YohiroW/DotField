@@ -13,6 +13,7 @@ export default function ArtworkDialog({
   onClose,
   restoreFocus,
   onPreset,
+  previewIndex,
   exportFile,
   project,
   count,
@@ -26,6 +27,7 @@ export default function ArtworkDialog({
   onClose: () => void;
   restoreFocus: () => void;
   onPreset: (i: number) => void;
+  previewIndex: number | null;
   exportFile: (format: "png" | "svg") => void;
   project: Project;
   count: number;
@@ -57,12 +59,19 @@ export default function ArtworkDialog({
           event.preventDefault();
           restoreFocus();
         }}
-        className={"modal " + (modal === "presets" ? "preset-modal" : "")}
+        className={
+          "modal " +
+          (modal === "presets" && previewIndex === null ? "preset-modal" : "")
+        }
       >
         <div className="modal-heading">
           <div>
             <DialogTitle>
-              {modal === "presets" ? t("Choose a preset") : t("Export artwork")}
+              {modal === "presets"
+                ? previewIndex === null
+                  ? t("Choose a preset")
+                  : t(presets[previewIndex])
+                : t("Export artwork")}
             </DialogTitle>
           </div>
           <ToolButton
@@ -80,24 +89,40 @@ export default function ArtworkDialog({
                 "Applying a preset replaces this composition. You can undo this change.",
               )}
             </p>
-            <div className="preset-grid">
-              {presets.map((name, i) => (
-                <Button
-                  variant="ghost"
-                  size="content"
-                  className="preset-card"
-                  key={name}
-                  onClick={() => onPreset(i)}
-                >
-                  <PresetPreview index={i} />
-                  <div>
-                    <span>{String(i + 1).padStart(2, "0")}</span>
-                    <strong>{t(name)}</strong>
-                    <span className="preset-apply">{t("Apply")}</span>
-                  </div>
-                </Button>
-              ))}
-            </div>
+            {previewIndex !== null ? (
+              <>
+                <div className="my-4 overflow-hidden rounded-md">
+                  <PresetPreview index={previewIndex} />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={onClose}>
+                    {t("Cancel")}
+                  </Button>
+                  <Button onClick={() => onPreset(previewIndex)}>
+                    {t("Apply preset")}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="preset-grid">
+                {presets.map((name, i) => (
+                  <Button
+                    variant="ghost"
+                    size="content"
+                    className="preset-card"
+                    key={name}
+                    onClick={() => onPreset(i)}
+                  >
+                    <PresetPreview index={i} />
+                    <div>
+                      <span>{String(i + 1).padStart(2, "0")}</span>
+                      <strong>{t(name)}</strong>
+                      <span className="preset-apply">{t("Apply")}</span>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            )}
           </>
         ) : (
           <>
