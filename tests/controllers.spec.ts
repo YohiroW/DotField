@@ -267,6 +267,8 @@ test("comparison stays available during local line edits and the divider remains
     .locator('input[accept=".png,.jpg,.jpeg,.webp"]')
     .setInputFiles("tests/fixtures/v1-contour.png");
   await page.getByRole("button", { name: "Create photo halftone" }).click();
+  // The field being compared need not be the first photo field in the stack.
+  await page.getByRole("button", { name: "Duplicate field" }).click();
   const compare = page.getByRole("button", { name: "Compare source" });
   await compare.click();
   await page.getByRole("button", { name: "Draw line controller" }).click();

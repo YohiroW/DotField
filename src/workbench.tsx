@@ -292,10 +292,18 @@ export function Workbench() {
   useEffect(() => {
     if (tool === "line" && activeField?.kind !== "line") setTool("select");
   }, [tool, activeField?.kind]);
+  const availablePhotoFields = active?.fields.filter(
+    (f) =>
+      f.kind === "photo" &&
+      project.layers.some(
+        (l) => l.kind === "image" && l.id === f.photo?.pictureId,
+      ),
+  );
   const photoField =
     activeField?.kind === "photo"
       ? activeField
-      : active?.fields.find((f) => f.kind === "photo" && f.enabled);
+      : (availablePhotoFields?.find((f) => f.id === compareField) ??
+        availablePhotoFields?.find((f) => f.enabled));
   const compareSource = project.layers.find(
     (l): l is PictureLayer =>
       l.kind === "image" && l.id === photoField?.photo?.pictureId,
