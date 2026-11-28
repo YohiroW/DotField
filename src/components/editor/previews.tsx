@@ -1,0 +1,80 @@
+import { useEffect, useRef } from "react";
+import { t } from "@/i18n";
+import { preset, type Asset } from "@/model";
+import { generate } from "@/engine";
+import { paint } from "@/render";
+import { assetBox, assetImage } from "@/assets";
+export function PresetPreview({ index }: { index: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let alive = true;
+    const p = preset(index),
+      c = document.createElement("canvas");
+    paint(c, p, generate(p), 300, 240).then(() => {
+      if (alive && ref.current) {
+        ref.current.width = 300;
+        ref.current.height = 240;
+        ref.current.getContext("2d")!.drawImage(c, 0, 0);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [index]);
+  return <canvas ref={ref} />;
+}
+
+export function AssetPreview({
+  asset,
+  color,
+}: {
+  asset: Asset;
+  color: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let live = true;
+    assetImage(asset, color)
+      .then((im) => {
+        if (!live || !ref.current) return;
+        const b = assetBox(asset),
+          c = ref.current;
+        c.width = 160;
+        c.height = 112;
+        const ctx = c.getContext("2d")!,
+          ratio = Math.min(140 / b.w, 92 / b.h),
+          w = b.w * ratio,
+          h = b.h * ratio;
+        ctx.clearRect(0, 0, 160, 112);
+        ctx.drawImage(
+          im,
+          b.x,
+          b.y,
+          b.w,
+          b.h,
+          (160 - w) / 2,
+          (112 - h) / 2,
+          w,
+          h,
+        );
+        if (asset.kind === "png") {
+          ctx.globalCompositeOperation = "source-in";
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 160, 112);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [asset, color]);
+  return (
+    <div className="asset-preview checker">
+      <canvas ref={ref} aria-label={t("Current pattern cell")} />
+      <span>
+        {asset.kind.toUpperCase()} · {Math.round(assetBox(asset).w)} ×{" "}
+        {Math.round(assetBox(asset).h)}
+      </span>
+    </div>
+  );
+}

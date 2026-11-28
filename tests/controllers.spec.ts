@@ -1,0 +1,200 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+async function currentProject(page: Page) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Save project" }).click();
+  const file = await pending;
+  return JSON.parse(await readFile((await file.path())!, "utf8"));
+}
+async function exportArtwork(page: Page, format: "SVG" | "PNG") {
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await page
+    .getByRole("button", {
+      name:
+        format === "SVG" ? /SVG Editable vector/ : /PNG High-resolution image/,
+    })
+    .click();
+  const bytes = await readFile((await (await pending).path())!);
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  return bytes;
+}
+test("draw and reshape a line, undo the gesture and reopen its editable coordinates", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Draw line controller" }).click();
+  const overlay = page.locator(".line-controller");
+  const bounds = (await overlay.boundingBox())!;
+  await page.mouse.move(
+    bounds.x + 0.2 * bounds.width,
+    bounds.y + 0.23 * bounds.height,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds.x + 0.8 * bounds.width,
+    bounds.y + 0.73 * bounds.height,
+    { steps: 6 },
+  );
+  await page.mouse.up();
+  const endX = page.getByRole("spinbutton", { name: "End X", exact: true });
+  expect(Number(await endX.inputValue())).toBeCloseTo(960, -1);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(endX).toHaveValue("900");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  const originalEnd = await endX.inputValue();
+  const endpoint = (await overlay
+    .locator('.line-node[data-part="end"]')
+    .boundingBox())!;
+  await page.mouse.move(
+    endpoint.x + endpoint.width / 2,
+    endpoint.y + endpoint.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(endpoint.x - 35, endpoint.y - 20, { steps: 4 });
+  await expect(endX).not.toHaveValue(originalEnd);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(endX).toHaveValue(originalEnd);
+  const radius = page.getByLabel("Influence radius", { exact: true });
+  const originalRadius = await radius.inputValue();
+  const side = (await overlay
+    .locator('.line-node[data-part="width"]')
+    .boundingBox())!;
+  await page.mouse.move(side.x + side.width / 2, side.y + side.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(side.x, side.y + 25, { steps: 5 });
+  await page.mouse.up();
+  await expect(radius).not.toHaveValue(originalRadius);
+  await page
+    .getByLabel("Control target", { exact: true })
+    .selectOption("rotation");
+  await page.getByLabel("Rotation at line", { exact: true }).fill("67");
+  await page.getByLabel("Rotation at line", { exact: true }).blur();
+  const p = await currentProject(page);
+  const f = p.layers[0].fields.at(-1);
+  expect(f.line.rotation).toBe(67);
+  expect(f.y).toBeCloseTo(0.23, 2);
+  const out = await exportArtwork(page, "SVG");
+  const rotations = [...out.toString().matchAll(/rotate\(([-.\d]+)\)/g)].map(
+    (m) => Number(m[1]),
+  );
+  expect(Math.max(...rotations)).toBeCloseTo(67 * f.strength, 1);
+  await page.locator('input[accept=".json"]').setInputFiles({
+    name: "line.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(p)),
+  });
+  await page.getByLabel("Edit Line controller", { exact: true }).click();
+  await expect(
+    page.getByLabel("Rotation at line", { exact: true }),
+  ).toHaveValue("67");
+});
+test("photo tone inverts a grayscale ramp in both exports and survives autosave", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New project" }).click();
+  await page.getByRole("button", { name: "Delete layer", exact: true }).click();
+  const ramp = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d")!,
+      g = ctx.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0, "black");
+    g.addColorStop(1, "white");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return c.toDataURL().split(",")[1];
+  });
+  await page.locator('input[accept=".png,.jpg,.jpeg,.webp"]').setInputFiles({
+    name: "ramp.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(ramp, "base64"),
+  });
+  await page.getByRole("button", { name: "Create photo halftone" }).click();
+  await expect(page.getByLabel("Tone source", { exact: true })).toContainText(
+    "ramp.png",
+  );
+  await expect(page.getByLabel("Live artwork preview")).toBeVisible();
+  await page.getByRole("button", { name: "Compare source" }).click();
+  const divider = page.getByRole("slider", { name: "Comparison divider" });
+  await divider.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(divider).toHaveAttribute("aria-valuenow", "60");
+  async function ink(format: "SVG" | "PNG") {
+    const bytes = await exportArtwork(page, format);
+    if (format === "SVG") expect(bytes.toString()).not.toContain("<image");
+    return await page.evaluate(
+      async ({ b64, format }) => {
+        const im = new Image();
+        im.src =
+          "data:image/" +
+          (format === "SVG" ? "svg+xml" : "png") +
+          ";base64," +
+          b64;
+        await im.decode();
+        const c = document.createElement("canvas");
+        c.width = 160;
+        c.height = 160;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(im, 0, 0, 160, 160);
+        const pixels = ctx.getImageData(0, 0, 160, 160).data;
+        let left = 0,
+          right = 0;
+        for (let y = 0; y < 160; y++)
+          for (let x = 0; x < 40; x++) {
+            left += 255 - pixels[(y * 160 + x) * 4];
+            right += 255 - pixels[(y * 160 + x + 120) * 4];
+          }
+        return left / right;
+      },
+      { b64: bytes.toString("base64"), format },
+    );
+  }
+  expect(await ink("SVG")).toBeGreaterThan(2);
+  expect(await ink("PNG")).toBeGreaterThan(2);
+  await page.getByRole("checkbox", { name: "Invert" }).check();
+  expect(await ink("SVG")).toBeLessThan(0.5);
+  expect(await ink("PNG")).toBeLessThan(0.5);
+  await expect(page.locator(".local-label")).toHaveText("Saved on this device");
+  await page.reload();
+  expect(await ink("SVG")).toBeLessThan(0.5);
+});
+test("imports the legacy fixture and matches its pre-refactor PNG", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator('input[accept=".json"]')
+    .setInputFiles("tests/fixtures/v1-contour.halftone.json");
+  await expect(page.getByLabel("Project name")).toHaveValue("v1-contour");
+  const actual = await exportArtwork(page, "PNG");
+  const golden = await readFile("tests/fixtures/v1-contour.png");
+  const mean = await page.evaluate(
+    async ([a, b]) => {
+      const decode = async (base64: string) => {
+        const im = new Image();
+        im.src = "data:image/png;base64," + base64;
+        await im.decode();
+        const c = document.createElement("canvas");
+        c.width = im.width;
+        c.height = im.height;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(im, 0, 0);
+        return ctx.getImageData(0, 0, c.width, c.height).data;
+      };
+      const x = await decode(a),
+        y = await decode(b);
+      if (x.length !== y.length) return Infinity;
+      let total = 0;
+      for (let i = 0; i < x.length; i++) total += Math.abs(x[i] - y[i]);
+      return total / x.length;
+    },
+    [actual.toString("base64"), golden.toString("base64")],
+  );
+  expect(mean).toBeLessThan(0.25);
+});

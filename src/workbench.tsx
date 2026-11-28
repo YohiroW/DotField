@@ -1,0 +1,1798 @@
+import { SourceComparison } from "@/components/editor/source-comparison";
+import { ArtboardRulers } from "@/components/editor/artboard-rulers";
+import { PresetPreview } from "@/components/editor/previews";
+import { Columns2, ArrowUpRight, ScanLine, PenLine } from "lucide-react";
+import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
+import { LineController } from "@/components/editor/line-controller";
+import { SelectionList } from "@/components/editor/selection-list";
+import { ToggleGroupItem } from "@/components/ui/toggle-group";
+import { CanvasInspector } from "@/components/editor/canvas-inspector";
+import { LayerInspector } from "@/components/editor/layer-inspector";
+import { FieldInspector } from "@/components/editor/field-inspector";
+import {
+  t,
+  useLocale,
+  localizedName,
+  errorMessage,
+  type Message,
+} from "@/i18n";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+
+import {
+  ArrowLeft,
+  PanelLeft,
+  PanelRight,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  Grid2X2,
+  Layers,
+  Maximize,
+  Minus,
+  MousePointer2,
+  Plus,
+  Settings2,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Redo2,
+  X,
+  Move,
+  Crosshair,
+} from "lucide-react";
+import {
+  type Project,
+  type Layer,
+  type PictureLayer,
+  pictureLayer,
+  dotLayer,
+  type Field,
+  type FieldKind,
+  blank,
+  layer,
+  field,
+  preset,
+  presets,
+  uid,
+  labels,
+} from "@/model";
+import { clamp } from "@/engine";
+import { paint, exportSvg, exportPng, download } from "@/render";
+import { readPicture, readAsset, cropAsset } from "@/assets";
+import { loadLocal, saveLocal, validateProject } from "@/storage";
+
+import { FileMenu } from "@/components/editor/navigation";
+import { useCompactLayout } from "@/components/editor/use-compact-layout";
+import {
+  fieldIcons,
+  EditContext,
+  ToolButton,
+} from "@/components/editor/controls";
+import { PictureInspector } from "@/components/editor/picture-inspector";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
+import {
+  resizeHandles,
+  resizePicture,
+  resizeCursor,
+  type ResizeHandle,
+} from "@/picture-transform";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+
+const ArtworkDialog = React.lazy(
+  () => import("./components/editor/artwork-dialog"),
+);
+
+export function Workbench() {
+  const locale = useLocale();
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t("HalfTone — Pattern studio");
+  }, [locale]);
+  const compact = useCompactLayout();
+  const [leftOpen, setLeftOpen] = useState(true),
+    [rightOpen, setRightOpen] = useState(true);
+  const [compactPanel, setCompactPanel] = useState<
+    "layers" | "inspector" | null
+  >(null);
+  const [inspectorTab, setInspectorTab] = useState<"selection" | "canvas">(
+    "selection",
+  );
+  const showLayers = compact ? compactPanel === "layers" : leftOpen;
+  const showInspector = compact ? compactPanel === "inspector" : rightOpen;
+  const revealInspector = () => {
+    setInspectorTab("selection");
+    if (compact) {
+      setCompactPanel("inspector");
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLButtonElement>("#inspector-panel button")
+          ?.focus(),
+      );
+    } else setRightOpen(true);
+  };
+  const toggleLayers = () =>
+    compact
+      ? setCompactPanel((p) => (p === "layers" ? null : "layers"))
+      : setLeftOpen((v) => !v);
+  const toggleInspector = () =>
+    compact
+      ? setCompactPanel((p) => (p === "inspector" ? null : "inspector"))
+      : setRightOpen((v) => !v);
+
+  const [project, setProject] = useState<Project>(() => preset(0)),
+    projectRef = useRef(project);
+  const [selected, setSelected] = useState(project.layers[0]?.id || ""),
+    [fieldId, setFieldId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false),
+    [saveStatus, setSaveStatus] = useState("Restoring…"),
+    [notice, setNotice] = useState<Message | null>(null),
+    [modal, setModal] = useState<"presets" | "export" | null>(null),
+    [busy, setBusy] = useState(false);
+  const dialogOpener = useRef<HTMLButtonElement | null>(null);
+  const openDialog = (
+    which: "presets" | "export",
+    opener: HTMLButtonElement,
+  ) => {
+    dialogOpener.current = opener;
+    setModal(which);
+  };
+  const [zoom, setZoom] = useState(1),
+    [pan, setPan] = useState({ x: 0, y: 0 }),
+    [viewport, setViewport] = useState({ width: 800, height: 800 }),
+    [tool, setTool] = useState<"select" | "pan">("select");
+  const [compareField, setCompareField] = useState<string | null>(null);
+  const [pngScale, setPngScale] = useState(1),
+    [historyVersion, setHistoryVersion] = useState(0),
+    [ms, setMs] = useState(0),
+    [renderError, setRenderError] = useState("");
+  const undoStack = useRef<Project[]>([]),
+    redoStack = useRef<Project[]>([]),
+    transaction = useRef<Project | null>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    stage = useRef<HTMLDivElement>(null),
+    workspace = useRef<HTMLDivElement>(null),
+    assetInput = useRef<HTMLInputElement>(null),
+    projectInput = useRef<HTMLInputElement>(null),
+    pictureInput = useRef<HTMLInputElement>(null),
+    pictureReplace = useRef<string | null>(null);
+  const begin = () => {
+    if (!transaction.current) transaction.current = projectRef.current;
+  };
+  const end = () => {
+    if (transaction.current && transaction.current !== projectRef.current) {
+      undoStack.current.push(transaction.current);
+      undoStack.current = undoStack.current.slice(-60);
+      redoStack.current = [];
+      setHistoryVersion((v) => v + 1);
+    }
+    transaction.current = null;
+  };
+  const apply = useCallback((mutate: (p: Project) => void) => {
+    const before = projectRef.current,
+      next: Project = {
+        ...structuredClone({ ...before, assets: [] }),
+        // Image payloads are immutable strings. Clone mutable metadata only,
+        // so dragging a full-resolution picture does not copy/stringify MBs.
+        assets: before.assets.map((a) => ({
+          ...a,
+          ...(a.crop ? { crop: { ...a.crop } } : {}),
+        })),
+      };
+    mutate(next);
+    const samePayloads =
+      before.assets.length === next.assets.length &&
+      before.assets.every((a, i) => a.data === next.assets[i].data);
+    const metadata = (p: Project) => ({
+      ...p,
+      assets: p.assets.map(({ data, ...a }) => a),
+    });
+    if (
+      samePayloads &&
+      JSON.stringify(metadata(before)) === JSON.stringify(metadata(next))
+    )
+      return;
+    if (!transaction.current) {
+      undoStack.current.push(before);
+      undoStack.current = undoStack.current.slice(-60);
+      redoStack.current = [];
+      setHistoryVersion((v) => v + 1);
+    }
+    projectRef.current = next;
+    setProject(next);
+  }, []);
+  const replace = (next: Project) =>
+    apply((p) => {
+      delete p.customName;
+      Object.assign(p, next);
+    });
+  const undo = () => {
+    end();
+    const prev = undoStack.current.pop();
+    if (prev) {
+      redoStack.current.push(projectRef.current);
+      projectRef.current = prev;
+      setProject(prev);
+      setHistoryVersion((v) => v + 1);
+    }
+  };
+  const redo = () => {
+    end();
+    const next = redoStack.current.pop();
+    if (next) {
+      undoStack.current.push(projectRef.current);
+      projectRef.current = next;
+      setProject(next);
+      setHistoryVersion((v) => v + 1);
+    }
+  };
+  const notify = (key: string, values?: Message["values"]) =>
+    setNotice({ key, values });
+  useEffect(() => {
+    if (modal) setNotice(null);
+  }, [modal]);
+  const current =
+    project.layers.find((l) => l.id === selected) || project.layers[0];
+  const active = current?.kind === "dots" ? current : undefined;
+  const activePicture = current?.kind === "image" ? current : undefined;
+  const pictureAsset = project.assets.find(
+    (a) => a.id === activePicture?.assetId,
+  );
+  const setPicture = (patch: Partial<PictureLayer>) => {
+    if (activePicture)
+      apply((p) =>
+        Object.assign(
+          p.layers.find((l) => l.id === activePicture.id)!,
+          patch,
+        ),
+      );
+  };
+  const activeField = active?.fields.find((f) => f.id === fieldId);
+  const photoField = activeField
+    ? activeField.kind === "photo"
+      ? activeField
+      : undefined
+    : active?.fields.find((f) => f.kind === "photo" && f.enabled);
+  const compareSource = project.layers.find(
+    (l): l is PictureLayer =>
+      l.kind === "image" && l.id === photoField?.photo?.pictureId,
+  );
+  const compareAsset = project.assets.find(
+    (a) => a.id === compareSource?.assetId,
+  );
+  const comparing =
+    !!photoField &&
+    compareField === photoField.id &&
+    !!compareSource &&
+    !!compareAsset;
+
+  const asset = project.assets.find((a) => a.id === active?.assetId);
+  const setLayer = (patch: Partial<Layer>) => {
+    if (active) apply((p) => Object.assign(dotLayer(p, active!.id), patch));
+  };
+  const setField = (patch: Partial<Field>) => {
+    if (activeField)
+      apply((p) =>
+        Object.assign(
+          dotLayer(p, active!.id).fields.find((f) => f.id === activeField.id)!,
+          patch,
+        ),
+      );
+  };
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const stored = await loadLocal();
+        if (stored) {
+          const valid = await validateProject(stored);
+          if (live) {
+            projectRef.current = valid;
+            setProject(valid);
+            setSelected(valid.layers[0]?.id || "");
+          }
+        }
+      } catch (e) {
+        if (live)
+          notify("Could not restore autosave: {reason}", {
+            reason: errorMessage(e),
+          });
+      } finally {
+        if (live) setReady(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    setSaveStatus("Saving…");
+    let live = true;
+    const timer = setTimeout(
+      () =>
+        saveLocal(project)
+          .then(() => {
+            if (live) setSaveStatus("Saved on this device");
+          })
+          .catch(() => {
+            if (live) {
+              setSaveStatus("Autosave failed");
+              notify(
+                "Local storage is unavailable. Use Save project to download a backup.",
+              );
+            }
+          }),
+      600,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [project, ready]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    const el = workspace.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([entry]) =>
+      setViewport({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      }),
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      if (modal) return;
+      const target = e.target as HTMLElement;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+      }
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [historyVersion, modal]);
+  const geometryResult = useArtworkGeometry(project);
+  const count = geometryResult.geometry.reduce(
+    (n, g) => n + g.points.length,
+    0,
+  );
+  const fit = Math.min(
+      (viewport.width - (compact ? 32 : 72)) / project.width,
+      (viewport.height - (compact ? 100 : 120)) / project.height,
+      1,
+    ),
+    displayScale = Math.max(0.03, fit) * zoom;
+  const displayWidth = project.width * displayScale,
+    displayHeight = project.height * displayScale;
+  useEffect(() => {
+    let cancelled = false;
+    if (geometryResult.pending) return;
+    const timer = requestAnimationFrame(() => {
+      (async () => {
+        const start = performance.now(),
+          off = document.createElement("canvas"),
+          ratio = Math.min(window.devicePixelRatio || 1, 2),
+          scale = Math.min(
+            1,
+            2000 / Math.max(displayWidth * ratio, displayHeight * ratio),
+          );
+        try {
+          await paint(
+            off,
+            project,
+            geometryResult.geometry,
+            Math.max(1, Math.round(displayWidth * ratio * scale)),
+            Math.max(1, Math.round(displayHeight * ratio * scale)),
+          );
+          if (!cancelled && canvas.current) {
+            const c = canvas.current;
+            c.width = off.width;
+            c.height = off.height;
+            c.getContext("2d")!.drawImage(off, 0, 0);
+            setMs(performance.now() - start);
+            setRenderError("");
+          }
+        } catch (e) {
+          if (!cancelled) setRenderError((e as Error).message);
+        }
+      })();
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(timer);
+    };
+  }, [
+    project,
+    geometryResult.geometry,
+    geometryResult.pending,
+    displayWidth,
+    displayHeight,
+  ]);
+  function applyPreset(i: number) {
+    const p = preset(i);
+    replace(p);
+    setSelected(p.layers[0].id);
+    setFieldId(null);
+    setModal(null);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }
+  const addLayer = () => {
+    if (project.layers.length >= 8) return;
+    const l = layer();
+    l.name = "Layer " + (project.layers.length + 1);
+    apply((p) => p.layers.push(l));
+    setSelected(l.id);
+    setFieldId(null);
+    revealInspector();
+  };
+  const duplicateLayer = () => {
+    if (!current || project.layers.length >= 8) return;
+    const l = structuredClone(current);
+    l.id = uid();
+    l.name = current.customName
+      ? t("{name} copy", { name: current.name })
+      : current.name + " copy";
+    if (l.kind === "dots") l.fields.forEach((f) => (f.id = uid()));
+    apply((p) =>
+      p.layers.splice(p.layers.findIndex((x) => x.id === current.id) + 1, 0, l),
+    );
+    setSelected(l.id);
+    setFieldId(null);
+  };
+  const reorderLayer = (id: string, delta: number) =>
+    apply((p) => {
+      const i = p.layers.findIndex((l) => l.id === id),
+        j = i + delta;
+      if (j >= 0 && j < p.layers.length)
+        [p.layers[i], p.layers[j]] = [p.layers[j], p.layers[i]];
+    });
+  const addField = (kind: FieldKind) => {
+    if (!active || active.fields.length >= 8) return;
+    const f = field(kind);
+    if (f.photo)
+      f.photo.pictureId =
+        project.layers.find((l) => l.kind === "image")?.id ?? "";
+    if (active.fields.length && kind !== "photo") {
+      f.blend = "multiply";
+      f.strength = 0.5;
+    }
+    apply((p) => dotLayer(p, active!.id).fields.push(f));
+    setFieldId(f.id);
+    revealInspector();
+  };
+  const reorderField = (id: string, delta: number) =>
+    apply((p) => {
+      const fs = dotLayer(p, active!.id).fields,
+        i = fs.findIndex((f) => f.id === id),
+        j = i + delta;
+      if (j >= 0 && j < fs.length) [fs[i], fs[j]] = [fs[j], fs[i]];
+    });
+  const loadPattern = async (file: File) => {
+    if (!active) return;
+    const layerId = active!.id;
+    setBusy(true);
+    try {
+      if (project.assets.length >= 32)
+        throw Error("A project can contain up to 32 assets.");
+      const a = await readAsset(file);
+      apply((p) => {
+        p.assets.push(a);
+        const l = p.layers.find((l) => l.id === layerId);
+        if (l?.kind === "dots") {
+          l.assetId = a.id;
+          l.shape = "custom";
+        }
+      });
+      notify("Imported {name} · Uses the layer color", { name: a.name });
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const loadPicture = async (file: File) => {
+    const replaceId = pictureReplace.current;
+    setBusy(true);
+    try {
+      const a = await readPicture(file),
+        p = projectRef.current;
+      if (p.assets.length >= 32)
+        throw Error("A project can contain up to 32 assets.");
+      if (
+        p.assets.reduce((n, a) => n + a.data.length, 0) + a.data.length >
+        48 * 1024 * 1024
+      )
+        throw Error(
+          "Project assets exceed 48 MB. Resize the image before importing.",
+        );
+      if (!replaceId && p.layers.length >= 8)
+        throw Error("A project can contain up to 8 layers.");
+      const target = replaceId
+        ? p.layers.find((l) => l.id === replaceId)
+        : null;
+      if (replaceId && target?.kind !== "image")
+        throw Error("The image layer to replace no longer exists.");
+      const l = pictureLayer(a, p);
+      apply((next) => {
+        next.assets.push(a);
+        if (replaceId) {
+          const old = next.layers.find(
+            (l) => l.id === replaceId,
+          )! as PictureLayer;
+          const previous = next.assets.find((a) => a.id === old.assetId)!;
+          // Keep the existing display rectangle and placement on replacement.
+          old.scaleX = (old.scaleX * previous.width) / a.width;
+          old.scaleY = (old.scaleY * previous.height) / a.height;
+          old.assetId = a.id;
+        } else next.layers.push(l);
+      });
+      setSelected(replaceId || l.id);
+      setFieldId(null);
+      revealInspector();
+      notify(
+        replaceId
+          ? "Replaced image layer · Original color and transparency"
+          : "Added image layer · Original color and transparency",
+      );
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+      pictureReplace.current = null;
+    }
+  };
+  const crop = async () => {
+    if (!asset) return;
+    setBusy(true);
+    try {
+      const cropped = await cropAsset(asset);
+      apply((p) => {
+        const index = p.assets.findIndex((a) => a.id === asset.id);
+        p.assets[index] = cropped;
+      });
+      notify(
+        "Transparent padding trimmed. All layers using this asset were updated.",
+      );
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveFile = () =>
+    download(
+      new Blob([JSON.stringify(project, null, 2)], {
+        type: "application/json",
+      }),
+      project.name + ".halftone.json",
+    );
+  const openProject = async (file: File) => {
+    setBusy(true);
+    try {
+      if (file.size > 64 * 1024 * 1024)
+        throw Error("Project files must be smaller than 64 MB.");
+      const next = await validateProject(JSON.parse(await file.text()));
+      replace(next);
+      setSelected(next.layers[0]?.id || "");
+      setFieldId(null);
+      setPan({ x: 0, y: 0 });
+      setZoom(1);
+      notify("Project opened");
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const exportFile = async (format: "svg" | "png") => {
+    setBusy(true);
+    try {
+      if (geometryResult.error) throw Error(geometryResult.error);
+      if (format === "svg")
+        download(
+          new Blob([await exportSvg(project, geometryResult.geometry)], {
+            type: "image/svg+xml",
+          }),
+          project.name + ".svg",
+        );
+      else
+        download(
+          await exportPng(project, geometryResult.geometry, pngScale),
+          project.name + ".png",
+        );
+      notify("Exported {format}", { format: format.toUpperCase() });
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const startResize = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    handle: ResizeHandle,
+  ) => {
+    if (
+      !activePicture ||
+      activePicture.locked ||
+      !pictureAsset ||
+      tool !== "select" ||
+      e.button !== 0
+    )
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    begin();
+    const el = e.currentTarget,
+      initial = activePicture,
+      asset = pictureAsset,
+      start = { x: e.clientX, y: e.clientY },
+      viewScale = displayScale;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) =>
+      apply((p) => {
+        const l = p.layers.find((l) => l.id === initial.id);
+        if (l?.kind === "image")
+          Object.assign(
+            l,
+            resizePicture(
+              initial,
+              asset,
+              handle,
+              (ev.clientX - start.x) / viewScale,
+              (ev.clientY - start.y) / viewScale,
+              ev.shiftKey,
+            ),
+          );
+      });
+    const cleanup = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", finish);
+      el.removeEventListener("pointercancel", cancel);
+      el.removeEventListener("lostpointercapture", finish);
+      window.removeEventListener("keydown", key);
+    };
+    const finish = () => {
+      cleanup();
+      end();
+    };
+    const cancel = () => {
+      cleanup();
+      if (transaction.current) {
+        projectRef.current = transaction.current;
+        setProject(transaction.current);
+        transaction.current = null;
+      }
+      if (el.hasPointerCapture(e.pointerId))
+        el.releasePointerCapture(e.pointerId);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        cancel();
+      }
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", finish);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("lostpointercapture", finish);
+    window.addEventListener("keydown", key);
+  };
+  const pointerStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const el = e.currentTarget;
+    if (
+      tool === "select" &&
+      activePicture?.visible &&
+      !activePicture.locked &&
+      pictureAsset &&
+      stage.current?.contains(e.target as Node)
+    ) {
+      const rect = stage.current!.getBoundingClientRect(),
+        px = (e.clientX - rect.left) / displayScale,
+        py = (e.clientY - rect.top) / displayScale;
+      const angle = (activePicture.rotation * Math.PI) / 180,
+        dx = px - activePicture.x,
+        dy = py - activePicture.y;
+      const localX = dx * Math.cos(angle) + dy * Math.sin(angle),
+        localY = -dx * Math.sin(angle) + dy * Math.cos(angle);
+      if (
+        Math.abs(localX) <= (pictureAsset.width * activePicture.scaleX) / 2 &&
+        Math.abs(localY) <= (pictureAsset.height * activePicture.scaleY) / 2
+      ) {
+        e.preventDefault();
+        begin();
+        el.setPointerCapture(e.pointerId);
+        const initial = activePicture,
+          start = { x: e.clientX, y: e.clientY };
+        const move = (ev: PointerEvent) =>
+          apply((p) => {
+            const l = p.layers.find((l) => l.id === initial.id);
+            if (l?.kind === "image") {
+              l.x = clamp(
+                initial.x + (ev.clientX - start.x) / displayScale,
+                -1000000,
+                1000000,
+              );
+              l.y = clamp(
+                initial.y + (ev.clientY - start.y) / displayScale,
+                -1000000,
+                1000000,
+              );
+            }
+          });
+        const up = () => {
+          end();
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+        return;
+      }
+    }
+    if (
+      tool === "select" &&
+      activeField &&
+      ["radial", "rings"].includes(activeField.kind) &&
+      stage.current?.contains(e.target as Node)
+    ) {
+      e.preventDefault();
+      begin();
+      el.setPointerCapture(e.pointerId);
+      const fieldKey = activeField.id,
+        layerKey = active!.id;
+      const change = (ev: PointerEvent | React.PointerEvent) => {
+        const r = stage.current!.getBoundingClientRect();
+        apply((p) => {
+          const f = dotLayer(p, layerKey).fields.find((f) => f.id === fieldKey);
+          if (f) {
+            f.x = clamp((ev.clientX - r.left) / r.width);
+            f.y = clamp((ev.clientY - r.top) / r.height);
+          }
+        });
+      };
+      change(e);
+      const move = (ev: PointerEvent) => change(ev),
+        up = () => {
+          end();
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      return;
+    }
+    if (tool === "pan" || e.button === 1) {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const start = { x: e.clientX, y: e.clientY },
+        initial = pan;
+      const move = (ev: PointerEvent) =>
+          setPan({
+            x: initial.x + ev.clientX - start.x,
+            y: initial.y + ev.clientY - start.y,
+          }),
+        up = () => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    }
+  };
+  return (
+    <EditContext.Provider value={{ begin, end }}>
+      <div className="app">
+        <a className="skip-link" href="#artwork">
+          {t("Skip to artwork")}
+        </a>
+        <header className="topbar">
+          <div className="brand">
+            <div className="brand-mark">
+              {Array.from({ length: 9 }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+            <span>
+              Halftone<span className="brand-light"> Studio</span>
+            </span>
+          </div>
+
+          <div className="project-title">
+            <Input
+              aria-label={t("Project name")}
+              value={localizedName(project)}
+              onFocus={begin}
+              onBlur={end}
+              maxLength={100}
+              onChange={(e) =>
+                apply((p) => {
+                  p.name = e.target.value;
+                  p.customName = true;
+                })
+              }
+            />
+          </div>
+          <span className="local-label">
+            <span className="status-dot" />
+            {t(saveStatus)}
+          </span>
+          <div className="header-actions">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="panel-toggle"
+              title={t("Layers panel")}
+              aria-label={t("Layers panel")}
+              aria-expanded={showLayers}
+              aria-controls="layers-panel"
+              onClick={toggleLayers}
+            >
+              <PanelLeft size={18} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="panel-toggle"
+              title={t("Inspector panel")}
+              aria-label={t("Inspector panel")}
+              aria-expanded={showInspector}
+              aria-controls="inspector-panel"
+              onClick={toggleInspector}
+            >
+              <PanelRight size={18} />
+            </Button>
+            <FileMenu
+              onNew={() => {
+                const p = blank();
+                replace(p);
+                setSelected(p.layers[0].id);
+                setFieldId(null);
+              }}
+              onOpen={() => projectInput.current?.click()}
+              onSave={saveFile}
+            />
+            <Separator
+              orientation="vertical"
+              className="mx-1 data-[orientation=vertical]:h-[18px]"
+            />
+            <ToolButton
+              title={t("Undo")}
+              onClick={undo}
+              disabled={!undoStack.current.length}
+            >
+              <Undo2 size={17} />
+            </ToolButton>
+            <ToolButton
+              title={t("Redo")}
+              onClick={redo}
+              disabled={!redoStack.current.length}
+            >
+              <Redo2 size={17} />
+            </ToolButton>
+            <Button
+              variant="outline"
+              onClick={(event) => openDialog("presets", event.currentTarget)}
+            >
+              <Grid2X2 size={15} />
+              {t("Presets")}
+            </Button>
+            <Button
+              variant="default"
+              onClick={(event) => openDialog("export", event.currentTarget)}
+            >
+              <Download size={15} />
+              {t("Export")}
+            </Button>
+          </div>
+        </header>
+        <div
+          className={`main-layout ${showLayers ? "with-layers" : ""} ${showInspector ? "with-inspector" : ""}`}
+        >
+          <aside
+            id="layers-panel"
+            aria-label={t("Layers and fields")}
+            className="left-panel"
+            hidden={!showLayers}
+          >
+            <div className="section-heading">
+              <h2>{t("Layers")}</h2>
+              <NativeSelect
+                className="add-layer-select"
+                aria-label={t("Add layer")}
+                value=""
+                disabled={busy || project.layers.length >= 8}
+                onChange={(e) => {
+                  if (e.target.value === "image") {
+                    pictureReplace.current = null;
+                    pictureInput.current?.click();
+                  } else addLayer();
+                }}
+              >
+                <NativeSelectOption value="" disabled>
+                  {t("＋ Add layer")}
+                </NativeSelectOption>
+                <NativeSelectOption value="dots">
+                  {t("Halftone layer")}
+                </NativeSelectOption>
+                <NativeSelectOption value="image">
+                  {t("Image layer")}
+                </NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <SelectionList
+              className="layer-stack"
+              label={t("Layers")}
+              value={current?.id ?? ""}
+              onSelect={(id) => {
+                setSelected(id);
+                setFieldId(null);
+                setInspectorTab("selection");
+              }}
+            >
+              {[...project.layers].reverse().map((l, reverseIndex) => (
+                <div
+                  key={l.id}
+                  className={
+                    "layer-card " + (current?.id === l.id ? "selected" : "")
+                  }
+                >
+                  <ToggleGroupItem
+                    value={l.id}
+                    data-row-id={l.id}
+                    className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
+                    aria-label={t("Select layer {name}", {
+                      name: localizedName(l),
+                    })}
+                  >
+                    <div
+                      className="layer-thumb"
+                      style={
+                        {
+                          "--ink": l.kind === "dots" ? l.color : "#ccc",
+                        } as React.CSSProperties
+                      }
+                    >
+                      {l.kind === "image" ? (
+                        <img
+                          alt=""
+                          src={
+                            project.assets.find((a) => a.id === l.assetId)?.data
+                          }
+                        />
+                      ) : (
+                        <div
+                          className={
+                            l.shape === "diamond"
+                              ? "diamond-pattern"
+                              : "dot-pattern"
+                          }
+                        />
+                      )}
+                    </div>
+                    <div className="layer-info">
+                      <strong>{localizedName(l)}</strong>
+                      <span>
+                        {l.kind === "image"
+                          ? t("Image") +
+                            " · " +
+                            (l.locked ? t("Locked") + " · " : "") +
+                            (l.exportEnabled
+                              ? t("Include in export")
+                              : t("Preview only"))
+                          : t(
+                              l.fields.length === 1
+                                ? "{count} field · {grid}"
+                                : "{count} fields · {grid}",
+                              {
+                                count: l.fields.length,
+                                grid: t(
+                                  l.grid === "hex"
+                                    ? "Staggered grid"
+                                    : "Square grid",
+                                ),
+                              },
+                            )}
+                      </span>
+                    </div>
+                  </ToggleGroupItem>
+                  <ToolButton
+                    title={l.visible ? t("Hide layer") : t("Show layer")}
+                    onClick={() =>
+                      apply((p) => {
+                        p.layers.find((a) => a.id === l.id)!.visible =
+                          !l.visible;
+                      })
+                    }
+                  >
+                    {l.visible ? <Eye size={14} /> : <EyeOff size={14} />}
+                  </ToolButton>
+                  <div className="layer-order">
+                    <ToolButton
+                      title={t("Move layer up")}
+                      disabled={reverseIndex === 0}
+                      onClick={() => reorderLayer(l.id, 1)}
+                    >
+                      <ArrowUp size={11} />
+                    </ToolButton>
+                    <ToolButton
+                      title={t("Move layer down")}
+                      disabled={reverseIndex === project.layers.length - 1}
+                      onClick={() => reorderLayer(l.id, -1)}
+                    >
+                      <ArrowDown size={11} />
+                    </ToolButton>
+                  </div>
+                </div>
+              ))}
+            </SelectionList>
+            <div className="layer-bottom">
+              <span>
+                {t("{count} / 8 layers", { count: project.layers.length })}
+              </span>
+              <div>
+                <ToolButton
+                  title={t("Duplicate layer")}
+                  onClick={duplicateLayer}
+                  disabled={!current || project.layers.length >= 8}
+                >
+                  <Copy size={14} />
+                </ToolButton>
+                <ToolButton
+                  title={t("Delete layer")}
+                  onClick={() => {
+                    if (current)
+                      apply((p) => {
+                        p.layers = p.layers.filter((l) => l.id !== current!.id);
+                      });
+                    setFieldId(null);
+                  }}
+                  disabled={!current}
+                >
+                  <Trash2 size={14} />
+                </ToolButton>
+              </div>
+            </div>
+            {active && (
+              <section
+                className="owned-fields"
+                aria-label={t("Fields for {name}", {
+                  name: localizedName(active),
+                })}
+              >
+                <div className="section-heading">
+                  <h2>{t("Fields")}</h2>
+                  <Badge variant="secondary">{active.fields.length} / 8</Badge>
+                </div>
+                <p className="field-owner">
+                  {t("In")} <strong>{localizedName(active)}</strong>
+                </p>
+                <SelectionList
+                  className="field-stack"
+                  label={t("Fields")}
+                  value={activeField?.id ?? ""}
+                  onSelect={(id) => {
+                    setFieldId(id);
+                    revealInspector();
+                  }}
+                >
+                  {active &&
+                    [...active.fields].reverse().map((f, i) => (
+                      <div
+                        key={f.id}
+                        className={
+                          "field-card " +
+                          (activeField?.id === f.id ? "selected" : "")
+                        }
+                      >
+                        <ToggleGroupItem
+                          value={f.id}
+                          data-row-id={f.id}
+                          className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
+                          aria-label={t("Edit {name}", {
+                            name: t(labels[f.kind]),
+                          })}
+                        >
+                          <div className={"field-glyph " + f.kind}>
+                            {fieldIcons[f.kind]}
+                          </div>
+                          <div className="field-info">
+                            <strong>{t(labels[f.kind])}</strong>
+                            <span>
+                              {f.kind === "line" &&
+                              f.line?.target === "rotation"
+                                ? t("Pattern rotation")
+                                : i === active.fields.length - 1
+                                  ? t("Base field")
+                                  : {
+                                      replace: t("Replace"),
+                                      add: t("Add"),
+                                      multiply: t("Multiply"),
+                                      max: t("Maximum"),
+                                      min: t("Minimum"),
+                                    }[f.blend]}{" "}
+                              · {Math.round(f.strength * 100)}%
+                            </span>
+                          </div>
+                        </ToggleGroupItem>
+                        <ToolButton
+                          title={
+                            f.enabled ? t("Disable field") : t("Enable field")
+                          }
+                          onClick={() =>
+                            apply((p) => {
+                              dotLayer(p, active!.id).fields.find(
+                                (a) => a.id === f.id,
+                              )!.enabled = !f.enabled;
+                            })
+                          }
+                        >
+                          {f.enabled ? <Eye size={13} /> : <EyeOff size={13} />}
+                        </ToolButton>
+                      </div>
+                    ))}
+                </SelectionList>
+                {active && (
+                  <div className="add-field">
+                    <Plus size={14} />
+                    <NativeSelect
+                      aria-label={t("Add field")}
+                      value=""
+                      disabled={active.fields.length >= 8}
+                      onChange={(e) => addField(e.target.value as FieldKind)}
+                    >
+                      <NativeSelectOption value="" disabled>
+                        {t("Add field")}
+                      </NativeSelectOption>
+                      {Object.entries(labels).map(([key, v]) => (
+                        <NativeSelectOption key={key} value={key}>
+                          {t(v)}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                )}
+              </section>
+            )}
+            <div className="left-spacer" />
+            {!compact && (
+              <section className="preset-shelf">
+                <div className="section-heading">
+                  <h2>{t("Preset library")}</h2>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => openDialog("presets", e.currentTarget)}
+                  >
+                    {t("View all")} <ArrowUpRight size={13} />
+                  </Button>
+                </div>
+                <div className="preset-samples">
+                  {[1, 3, 4, 6].map((i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-label={t("Apply {name}", { name: t(presets[i]) })}
+                      onClick={() => applyPreset(i)}
+                    >
+                      <PresetPreview index={i} />
+                      <span>{t(presets[i])}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </aside>
+          <main
+            id="artwork"
+            tabIndex={-1}
+            aria-label={t("Artwork")}
+            className={"workspace " + (tool === "pan" ? "pan-tool" : "")}
+            ref={workspace}
+            onPointerDown={pointerStart}
+          >
+            <div
+              className="canvas-centered"
+              style={{
+                transform: "translate(" + pan.x + "px," + pan.y + "px)",
+              }}
+            >
+              <div className="artboard-meta" style={{ width: displayWidth }}>
+                <span className="artboard-name">
+                  <ScanLine size={14} />
+                  {localizedName(project) || t("Untitled")}
+                </span>
+                <span>
+                  {project.width} × {project.height} px
+                </span>
+              </div>
+              <div
+                ref={stage}
+                className={"artboard " + (project.transparent ? "checker" : "")}
+                style={{ width: displayWidth, height: displayHeight }}
+              >
+                <canvas ref={canvas} aria-label={t("Live artwork preview")} />
+                {!compact && (
+                  <ArtboardRulers
+                    width={project.width}
+                    height={project.height}
+                    scale={displayScale}
+                  />
+                )}
+                {comparing && (
+                  <SourceComparison
+                    key={photoField.id}
+                    source={compareSource}
+                    asset={compareAsset}
+                    project={project}
+                    scale={displayScale}
+                  />
+                )}
+                {activePicture?.visible && pictureAsset && (
+                  <div className="image-selection-clip">
+                    <div
+                      className={
+                        "image-selection " +
+                        (activePicture.locked ? "locked" : "")
+                      }
+                      style={{
+                        left: activePicture.x * displayScale,
+                        top: activePicture.y * displayScale,
+                        width:
+                          pictureAsset.width *
+                          activePicture.scaleX *
+                          displayScale,
+                        height:
+                          pictureAsset.height *
+                          activePicture.scaleY *
+                          displayScale,
+                        transform: `translate(-50%,-50%) rotate(${activePicture.rotation}deg)`,
+                      }}
+                    >
+                      {!activePicture.locked &&
+                        tool === "select" &&
+                        resizeHandles.map((h) => (
+                          <Button
+                            variant="ghost"
+                            size="content"
+                            key={h.id}
+                            className="image-resize-handle"
+                            aria-label={t("Resize image: {handle}", {
+                              handle: t(h.label),
+                            })}
+                            title={
+                              h.x && h.y
+                                ? t(
+                                    "Drag to resize proportionally · Esc to cancel",
+                                  )
+                                : t(
+                                    h.x
+                                      ? "Drag to adjust width · Shift to keep proportions · Esc to cancel"
+                                      : "Drag to adjust height · Shift to keep proportions · Esc to cancel",
+                                  )
+                            }
+                            style={{
+                              left: (h.x + 1) * 50 + "%",
+                              top: (h.y + 1) * 50 + "%",
+                              cursor: resizeCursor(h, activePicture.rotation),
+                            }}
+                            onPointerDown={(e) => startResize(e, h)}
+                            onKeyDown={(e) => {
+                              const directions: Record<
+                                string,
+                                [number, number]
+                              > = {
+                                ArrowLeft: [-1, 0],
+                                ArrowRight: [1, 0],
+                                ArrowUp: [0, -1],
+                                ArrowDown: [0, 1],
+                              };
+                              const d = directions[e.key];
+                              if (!d) return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              begin();
+                              setPicture(
+                                resizePicture(
+                                  activePicture,
+                                  pictureAsset,
+                                  h,
+                                  d[0] * (e.shiftKey ? 10 : 1),
+                                  d[1] * (e.shiftKey ? 10 : 1),
+                                  e.shiftKey,
+                                ),
+                              );
+                            }}
+                            onKeyUp={end}
+                            onBlur={end}
+                          />
+                        ))}
+                    </div>
+                  </div>
+                )}
+                {activeField?.kind === "line" &&
+                  tool === "select" &&
+                  !comparing && (
+                    <LineController
+                      key={activeField.id}
+                      field={activeField}
+                      width={project.width}
+                      height={project.height}
+                      displayScale={displayScale}
+                      change={setField}
+                      begin={begin}
+                      end={end}
+                      cancel={() => {
+                        const previous = transaction.current;
+                        transaction.current = null;
+                        if (previous) {
+                          projectRef.current = previous;
+                          setProject(previous);
+                        }
+                      }}
+                    />
+                  )}
+                {activeField &&
+                  ["radial", "rings"].includes(activeField.kind) &&
+                  tool === "select" && (
+                    <div
+                      className="field-handle"
+                      style={{
+                        left: activeField.x * 100 + "%",
+                        top: activeField.y * 100 + "%",
+                      }}
+                    >
+                      <Crosshair size={24} />
+                    </div>
+                  )}
+                {(geometryResult.error || renderError) && (
+                  <div className="canvas-error">
+                    <strong>{t("Preview unavailable")}</strong>
+                    <p>
+                      {t(
+                        errorMessage(geometryResult.error || renderError).key,
+                        errorMessage(geometryResult.error || renderError)
+                          .values,
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+            {project.layers.length === 0 && (
+              <section
+                className="canvas-empty-state"
+                aria-labelledby="empty-composition-title"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <Layers size={32} aria-hidden="true" />
+                <h2 id="empty-composition-title">{t("No layers yet")}</h2>
+                <p>{t("Add a layer or choose a preset to get started.")}</p>
+                <div className="canvas-empty-actions">
+                  <Button variant="default" onClick={addLayer}>
+                    <Plus size={15} aria-hidden="true" />
+                    {t("Add layer")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={(event) =>
+                      openDialog("presets", event.currentTarget)
+                    }
+                  >
+                    <Grid2X2 size={15} aria-hidden="true" />
+                    {t("Choose a preset")}
+                  </Button>
+                </div>
+                <span>
+                  {t("Deleted a layer by accident? Use Undo to bring it back.")}
+                </span>
+              </section>
+            )}
+            <div
+              className="canvas-toolbar"
+              role="group"
+              aria-label={t("Canvas tools")}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <ToolButton
+                title={t("Select or move field center")}
+
+                pressed={tool === "select"}
+                onClick={() => setTool("select")}
+              >
+                <MousePointer2 size={17} />
+              </ToolButton>
+              {!compact && (
+                <ToolButton
+                  title={t("Draw line controller")}
+                  pressed={tool === "select" && activeField?.kind === "line"}
+                  disabled={
+                    !active ||
+                    (active.fields.length >= 8 && activeField?.kind !== "line")
+                  }
+                  onClick={() => {
+                    setTool("select");
+                    if (activeField?.kind !== "line") addField("line");
+                    else revealInspector();
+                  }}
+                >
+                  <PenLine size={17} />
+                </ToolButton>
+              )}
+              <ToolButton
+                title={t("Pan canvas")}
+
+                pressed={tool === "pan"}
+                onClick={() => setTool("pan")}
+              >
+                <Move size={17} />
+              </ToolButton>
+              <Separator
+                orientation="vertical"
+                className="mx-1 data-[orientation=vertical]:h-[18px]"
+              />
+              {photoField && compareSource && compareAsset && (
+                <ToolButton
+                  title={t("Compare source")}
+                  pressed={comparing}
+                  onClick={() =>
+                    setCompareField(comparing ? null : photoField.id)
+                  }
+                >
+                  <Columns2 size={17} />
+                </ToolButton>
+              )}
+              <ToolButton
+                title={t("Zoom out")}
+                onClick={() => setZoom((z) => Math.max(0.25, z / 1.25))}
+              >
+                <Minus size={16} />
+              </ToolButton>
+              <span className="zoom-value">
+                {Math.round(displayScale * 100)}%
+              </span>
+              <ToolButton
+                title={t("Zoom in")}
+                onClick={() => setZoom((z) => Math.min(5, z * 1.25))}
+              >
+                <Plus size={16} />
+              </ToolButton>
+              <Separator
+                orientation="vertical"
+                className="mx-1 data-[orientation=vertical]:h-[18px]"
+              />
+              <ToolButton
+                title={t("Fit to window")}
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+              >
+                <Maximize size={16} />
+              </ToolButton>
+            </div>
+          </main>
+          <Tabs
+            asChild
+            value={inspectorTab}
+            onValueChange={(value) =>
+              setInspectorTab(value as "selection" | "canvas")
+            }
+          >
+            <aside
+              id="inspector-panel"
+              aria-label={t("Inspector")}
+              className="right-panel"
+              hidden={!showInspector}
+            >
+              <TabsList
+                className="inspector-navigation"
+                aria-label={t("Inspector view")}
+              >
+                <TabsTrigger value="selection">{t("Selection")}</TabsTrigger>
+                <TabsTrigger value="canvas">{t("Canvas")}</TabsTrigger>
+              </TabsList>
+              {inspectorTab === "selection" && (
+                <div className="inspector-title">
+                  {activeField && (
+                    <ToolButton
+                      title={t("Back to layer")}
+                      onClick={() => setFieldId(null)}
+                    >
+                      <ArrowLeft size={16} />
+                    </ToolButton>
+                  )}
+                  <div className="inspector-context">
+                    <h2>
+                      {activePicture
+                        ? t("Image properties")
+                        : activeField
+                          ? t("Field properties")
+                          : t("Layer properties")}
+                    </h2>
+                    <p>
+                      {current ? localizedName(current) : t("No selection")}
+                      {activeField && <> / {t(labels[activeField.kind])}</>}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <TabsContent
+                value={inspectorTab}
+                className="inspector-scroll"
+                key={`${current?.id}-${fieldId}-${inspectorTab}`}
+              >
+                {inspectorTab === "selection" && (
+                  <>
+                    {activePicture && pictureAsset ? (
+                      <>
+                        <section>
+                          <Button
+                            variant="default"
+                            className="mt-3 w-full whitespace-normal"
+                            disabled={project.layers.length >= 8}
+                            onClick={() => {
+                              const dots = layer();
+                              dots.name = "Contour / " + activePicture.name;
+                              dots.color = "#e95073";
+                              dots.spacing = Math.max(
+                                10,
+                                Math.ceil(
+                                  Math.sqrt(
+                                    (project.width * project.height) / 30000,
+                                  ),
+                                ),
+                              );
+                              dots.max = 8;
+                              dots.fields = [field("uniform")];
+                              dots.attachment = {
+                                pictureId: activePicture.id,
+                                mode: "halo",
+                                spread: 12,
+                                feather: 60,
+                              };
+                              apply((p) =>
+                                p.layers.splice(
+                                  p.layers.findIndex(
+                                    (l) => l.id === activePicture.id,
+                                  ),
+                                  0,
+                                  dots,
+                                ),
+                              );
+                              setSelected(dots.id);
+                              setFieldId(null);
+                            }}
+                          >
+                            <Sparkles size={15} />
+                            {t("Create contour layer")}
+                          </Button>
+                        </section>
+                        <section className="photo-action">
+                          <Button
+                            variant="outline"
+                            className="w-full"
+                            disabled={project.layers.length >= 8}
+                            onClick={() => {
+                              const tone = field("photo");
+                              tone.photo!.pictureId = activePicture.id;
+                              const dots = layer();
+                              dots.color = "#242830";
+                              dots.name = "Halftone / " + activePicture.name;
+                              dots.fields = [tone];
+                              // Keep the source as an editable guide and show its halftone immediately.
+                              apply((p) => {
+                                const index = p.layers.findIndex(
+                                  (l) => l.id === activePicture.id,
+                                );
+                                p.layers[index].visible = false;
+                                p.layers.splice(index + 1, 0, dots);
+                              });
+                              setSelected(dots.id);
+                              setFieldId(tone.id);
+                              revealInspector();
+                            }}
+                          >
+                            <Grid2X2 size={15} />
+                            {t("Create photo halftone")}
+                          </Button>
+                        </section>
+                        <PictureInspector
+                          layer={activePicture}
+                          asset={pictureAsset}
+                          project={project}
+                          change={setPicture}
+                          busy={busy}
+                          replace={() => {
+                            pictureReplace.current = activePicture.id;
+                            pictureInput.current?.click();
+                          }}
+                        />
+                      </>
+                    ) : activeField && active ? (
+                      <FieldInspector
+                        project={project}
+                        active={active}
+                        activeField={activeField}
+                        setField={setField}
+                        setFieldId={setFieldId}
+                        reorderField={reorderField}
+                        apply={apply}
+                      />
+                    ) : active ? (
+                      <LayerInspector
+                        active={active}
+                        project={project}
+                        asset={asset}
+                        busy={busy}
+                        setLayer={setLayer}
+                        apply={apply}
+                        crop={crop}
+                        importPattern={() => assetInput.current?.click()}
+                      />
+                    ) : (
+                      <section className="empty-state">
+                        <Layers size={28} />
+                        <p>{t("Add a layer to start creating.")}</p>
+                        <Button variant="default" onClick={addLayer}>
+                          <Plus size={14} />
+                          {t("Add layer")}
+                        </Button>
+                      </section>
+                    )}
+                  </>
+                )}
+                {inspectorTab === "canvas" && (
+                  <CanvasInspector project={project} apply={apply} />
+                )}
+              </TabsContent>
+            </aside>
+          </Tabs>
+        </div>
+        {compact && (
+          <nav className="panel-switcher" aria-label={t("Workspace panels")}>
+            <Button
+              variant="ghost"
+              size="content"
+              aria-pressed={compactPanel === "layers"}
+              onClick={toggleLayers}
+            >
+              <Layers size={17} />
+              {t("Layers")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="content"
+              aria-pressed={compactPanel === null}
+              onClick={() => setCompactPanel(null)}
+            >
+              <Maximize size={17} />
+              {t("Artwork")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="content"
+              aria-pressed={compactPanel === "inspector"}
+              onClick={toggleInspector}
+            >
+              <Settings2 size={17} />
+              {t("Inspector")}
+            </Button>
+          </nav>
+        )}
+        <footer className="statusbar">
+          <span>
+            <span className="status-dot" />
+            {geometryResult.error
+              ? t("Adjust settings to preview")
+              : t("Live preview")}
+            <span className="status-divider" />{" "}
+            {t("{count} cells", { count: count.toLocaleString(locale) })}
+            <span className="status-divider" />
+            {t(
+              project.layers.filter((l) => l.visible).length === 1
+                ? "{count} visible layer"
+                : "{count} visible layers",
+              { count: project.layers.filter((l) => l.visible).length },
+            )}
+          </span>
+          <span>{ms.toFixed(0)} ms</span>
+        </footer>
+        <Input
+          ref={assetInput}
+          type="file"
+          accept=".svg,.png"
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.[0]) void loadPattern(e.target.files[0]);
+            e.target.value = "";
+          }}
+        />
+        <Input
+          ref={projectInput}
+          type="file"
+          accept=".json"
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.[0]) void openProject(e.target.files[0]);
+            e.target.value = "";
+          }}
+        />
+        <Input
+          ref={pictureInput}
+          aria-label={t("Import image layer")}
+          type="file"
+          accept=".png,.jpg,.jpeg,.webp"
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.[0]) void loadPicture(e.target.files[0]);
+            e.target.value = "";
+          }}
+        />
+        {!ready && (
+          <div className="loading-overlay">
+            {t("Restoring your workspace…")}
+          </div>
+        )}
+        {notice && !modal && (
+          <Alert role="status" className="toast">
+            <Check size={16} />
+            <span>{t(notice.key, notice.values)}</span>
+            <ToolButton
+              title={t("Dismiss notification")}
+              onClick={() => setNotice(null)}
+            >
+              <X size={13} />
+            </ToolButton>
+          </Alert>
+        )}
+        {modal && (
+          <React.Suspense>
+            <ArtworkDialog
+              modal={modal}
+              onClose={() => setModal(null)}
+              restoreFocus={() => dialogOpener.current?.focus()}
+              onPreset={applyPreset}
+              exportFile={exportFile}
+              project={project}
+              count={count}
+              busy={busy}
+              invalidGeometry={geometryResult.pending || !!geometryResult.error}
+              notice={notice}
+              pngScale={pngScale}
+              setPngScale={setPngScale}
+            />
+          </React.Suspense>
+        )}
+      </div>
+    </EditContext.Provider>
+  );
+}

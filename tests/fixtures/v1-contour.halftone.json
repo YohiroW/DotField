@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "generator": "1",
+  "name": "v1-contour",
+  "width": 480,
+  "height": 320,
+  "background": "#f4efdf",
+  "transparent": false,
+  "layers": [
+    {
+      "id": "dots",
+      "name": "Layer 1",
+      "visible": true,
+      "color": "#e95073",
+      "opacity": 1,
+      "blend": "normal",
+      "shape": "circle",
+      "grid": "square",
+      "spacing": 12,
+      "angle": 0,
+      "offsetX": 240,
+      "offsetY": 0,
+      "min": 0,
+      "max": 11,
+      "rotation": 0,
+      "gamma": 1,
+      "fields": [
+        {
+          "id": "uniform",
+          "kind": "uniform",
+          "enabled": true,
+          "strength": 1,
+          "blend": "replace",
+          "invert": false,
+          "angle": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 0.7,
+          "frequency": 3,
+          "phase": 0,
+          "seed": 618,
+          "detail": 3
+        }
+      ],
+      "attachment": {
+        "pictureId": "reference",
+        "mode": "inside",
+        "spread": 12,
+        "feather": 60
+      }
+    },
+    {
+      "id": "reference",
+      "kind": "image",
+      "name": "L.png",
+      "customName": true,
+      "visible": true,
+      "opacity": 1,
+      "blend": "normal",
+      "assetId": "source",
+      "x": 240,
+      "y": 160,
+      "scale": 13,
+      "rotation": 23,
+      "locked": false,
+      "exportEnabled": false
+    }
+  ],
+  "assets": [
+    {
+      "id": "source",
+      "name": "L.png",
+      "kind": "png",
+      "purpose": "picture",
+      "width": 24,
+      "height": 20,
+      "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAUCAYAAACXtf2DAAAAY0lEQVR4AeyQsQ0AEBBFsZE1VGqdLZRKW+jUKmsYCZUoiCCuQfzkcsnl7j2CLj/YBZSz1MsJJCzByaWj2U8wMlP7jygSyuqVVD+leERRId3+X9FUHayi6APuxRmpV9JiXSfIAAAA//+PiLmDAAAABklEQVQDAE83SCkuI41xAAAAAElFTkSuQmCC"
+    }
+  ],
+  "customName": true
+}
