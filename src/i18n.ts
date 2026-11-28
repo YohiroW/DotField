@@ -125,7 +125,7 @@ export function errorMessage(error: unknown): Message {
       values: { content: { key: unsupported[1] } },
     };
   if (error instanceof SyntaxError)
-    return { key: "Invalid JSON file. Choose a HalfTone project file." };
+    return { key: "Invalid JSON file. Choose a DotField project file." };
   return { key: "Something went wrong. Please try again." };
 }
 

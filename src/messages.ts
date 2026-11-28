@@ -1,6 +1,5 @@
 // English source messages are the stable keys. Keep placeholders identical in both languages.
 export const zhCN: Record<string, string> = {
-  "HalfTone — Pattern studio": "HalfTone — 网点图案工作室",
   "Draw line controller": "绘制线形控制器",
   "Line controller": "线形控制器",
   "Photo tone": "图片明暗",
@@ -394,7 +393,7 @@ export const zhCN: Record<string, string> = {
   "Halftone layer not found": "找不到网点图层",
   "Export dimensions exceed the limit.": "导出尺寸超出限制。",
   "PNG export failed.": "PNG 导出失败。",
-  "Invalid JSON file. Choose a HalfTone project file.":
-    "JSON 文件无效，请选择 HalfTone 项目文件。",
+  "Invalid JSON file. Choose a DotField project file.":
+    "JSON 文件无效，请选择 DotField 项目文件。",
   "Something went wrong. Please try again.": "操作失败，请重试。",
 };

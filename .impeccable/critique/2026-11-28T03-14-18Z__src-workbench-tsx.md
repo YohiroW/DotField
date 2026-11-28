@@ -12,7 +12,7 @@ timestamp: 2026-11-28T03-14-18Z
 slug: src-workbench-tsx
 closed: true
 ---
-# HalfTone Studio 工作台设计评审
+# DotField 工作台设计评审
 
 基线 b0cd941。独立设计评审 A /root/design_review，独立检测与浏览器评审 B /root/browser_review。桌面 1440×900、模拟触控 390×844、矮窗口及桌面浏览器 200% 放大。首次使用、熟练美术与键盘用户分别关注照片入口、直接操纵与面板焦点。
 

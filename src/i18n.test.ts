@@ -53,7 +53,7 @@ describe("localization", () => {
     );
     const invalidJSON = errorMessage(new SyntaxError("Unexpected token"));
     expect(t(invalidJSON.key, {}, "zh-CN")).toBe(
-      "JSON 文件无效，请选择 HalfTone 项目文件。",
+      "JSON 文件无效，请选择 DotField 项目文件。",
     );
     expect(
       t("Imported {name} · Uses the layer color", { name: "Noise" }, "zh-CN"),

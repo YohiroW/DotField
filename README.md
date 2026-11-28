@@ -1,8 +1,8 @@
-# HalfTone Studio
+# DotField
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-HalfTone Studio is a browser-based editor for procedural halftone artwork. Combine dot patterns, scalar fields, full-color images, and image contours, then export SVG or PNG artwork or save an editable project.
+DotField is a browser-based editor for procedural halftone artwork. Combine dot patterns, scalar fields, full-color images, and image contours, then export SVG or PNG artwork or save an editable project.
 
 Image processing, rendering, exports, and project storage happen locally in the browser. There is no backend, and source images are not uploaded.
 

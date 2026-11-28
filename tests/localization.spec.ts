@@ -17,11 +17,13 @@ test("switching languages preserves edits, selection and undo, and survives relo
 }) => {
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
+  await expect(page).toHaveTitle("DotField");
   const originalFields = await page.locator(".field-card").count();
   await page.getByLabel("Add field", { exact: true }).selectOption("noise");
   const selected = await page.locator(".field-card.selected").count();
   await language(page, "zh-CN");
-  await expect(page).toHaveTitle("HalfTone — 网点图案工作室");
+  await expect(page).toHaveTitle("DotField");
+  await expect(page.getByText("DotField", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "场属性" })).toBeVisible();
   await expect(page.locator(".field-card.selected")).toHaveCount(selected);
   await expect(page.getByLabel("项目名称")).toHaveValue("双色潮汐");
@@ -122,7 +124,7 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
     buffer: Buffer.from("not-json"),
   });
   await expect(page.getByRole("alert")).toContainText(
-    "JSON 文件无效，请选择 HalfTone 项目文件。",
+    "JSON 文件无效，请选择 DotField 项目文件。",
   );
   await expect(
     page.getByRole("alert").locator(".lucide-circle-alert"),

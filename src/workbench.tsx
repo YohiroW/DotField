@@ -101,7 +101,6 @@ export function Workbench() {
   const locale = useLocale();
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = t("HalfTone — Pattern studio");
   }, [locale]);
   const compact = useCompactLayout();
   const [leftOpen, setLeftOpen] = useState(true),
@@ -919,9 +918,7 @@ export function Workbench() {
                   <i key={i} />
                 ))}
               </div>
-              <span>
-                Halftone<span className="brand-light"> Studio</span>
-              </span>
+              <span>DotField</span>
             </div>
 
             <div className="project-title">

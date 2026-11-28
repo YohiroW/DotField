@@ -48,11 +48,7 @@
   gap: 8px;
   flex: none;
   font: 700 24px/1 var(--font-display);
-  text-transform: uppercase;
   white-space: nowrap;
-}
-.brand-light {
-  color: var(--muted-foreground);
 }
 .brand-mark {
   display: grid;
@@ -1895,9 +1891,6 @@
   }
   .document-tools {
     gap: 7px;
-  }
-  .brand-light {
-    display: none;
   }
 }
 @media (max-width: 900px) {
