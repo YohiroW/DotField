@@ -301,3 +301,39 @@ test("short viewports keep a usable fit preview clear of the toolbar while adjus
     await nav.getByRole("button", { name: "Artwork" }).click();
   }
 });
+
+test("compact panel shortcuts move keyboard focus into the panel and Escape returns it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Workspace panels" });
+  for (const [name, id] of [
+    ["Inspector", "inspector-panel"],
+    ["Layers", "layers-panel"],
+  ]) {
+    const trigger = nav.getByRole("button", { name, exact: true });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) => document.getElementById(id)?.contains(document.activeElement),
+          id,
+        ),
+      )
+      .toBe(true);
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) => document.getElementById(id)?.contains(document.activeElement),
+          id,
+        ),
+      )
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("#" + id)).toBeHidden();
+  }
+});

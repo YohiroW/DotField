@@ -112,24 +112,46 @@ export function Workbench() {
   );
   const showLayers = compact ? compactPanel === "layers" : leftOpen;
   const showInspector = compact ? compactPanel === "inspector" : rightOpen;
+  function openCompactPanel(next: typeof compactPanel) {
+    setCompactPanel(next);
+    requestAnimationFrame(() => {
+      const destination =
+        next === "layers"
+          ? '#layers-panel:not([hidden]) :is(.row-select[aria-checked="true"], select:not(:disabled))'
+          : next === "inspector"
+            ? '#inspector-panel:not([hidden]) [role="tab"][aria-selected="true"]'
+            : "#artwork";
+      document.querySelector<HTMLElement>(destination)?.focus();
+    });
+  }
+  function returnToPanelSwitcher(e: React.KeyboardEvent<HTMLElement>) {
+    if (
+      !compact ||
+      e.key !== "Escape" ||
+      e.defaultPrevented ||
+      !e.currentTarget.contains(e.target as Node)
+    )
+      return;
+    e.preventDefault();
+    setCompactPanel(null);
+    document
+      .querySelector<HTMLElement>(
+        `.panel-switcher [aria-controls="${e.currentTarget.id}"]`,
+      )
+      ?.focus();
+  }
   const revealInspector = () => {
     setInspectorTab("selection");
-    if (compact) {
-      setCompactPanel("inspector");
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLButtonElement>("#inspector-panel button")
-          ?.focus(),
-      );
-    } else setRightOpen(true);
+    if (compact) openCompactPanel("inspector");
+    else setRightOpen(true);
   };
   const toggleLayers = () =>
     compact
-      ? setCompactPanel((p) => (p === "layers" ? null : "layers"))
+      ? openCompactPanel(showLayers ? null : "layers")
       : setLeftOpen((v) => !v);
   const toggleInspector = () =>
     compact
-      ? setCompactPanel((p) => (p === "inspector" ? null : "inspector"))
+      ? openCompactPanel(showInspector ? null : "inspector")
       : setRightOpen((v) => !v);
 
   const [project, setProject] = useState<Project>(() => preset(0)),
@@ -931,6 +953,7 @@ export function Workbench() {
         >
           <aside
             id="layers-panel"
+            onKeyDown={returnToPanelSwitcher}
             aria-label={t("Layers and fields")}
             className="left-panel"
             hidden={!showLayers}
@@ -1521,6 +1544,7 @@ export function Workbench() {
           >
             <aside
               id="inspector-panel"
+              onKeyDown={returnToPanelSwitcher}
               aria-label={t("Inspector")}
               className="right-panel"
               hidden={!showInspector}
@@ -1694,6 +1718,7 @@ export function Workbench() {
             <Button
               variant="ghost"
               size="content"
+              aria-controls="layers-panel"
               aria-pressed={compactPanel === "layers"}
               onClick={toggleLayers}
             >
@@ -1703,8 +1728,9 @@ export function Workbench() {
             <Button
               variant="ghost"
               size="content"
+              aria-controls="artwork"
               aria-pressed={compactPanel === null}
-              onClick={() => setCompactPanel(null)}
+              onClick={() => openCompactPanel(null)}
             >
               <Maximize size={17} />
               {t("Artwork")}
@@ -1712,6 +1738,7 @@ export function Workbench() {
             <Button
               variant="ghost"
               size="content"
+              aria-controls="inspector-panel"
               aria-pressed={compactPanel === "inspector"}
               onClick={toggleInspector}
             >
