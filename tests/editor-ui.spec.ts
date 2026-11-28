@@ -110,16 +110,33 @@ test("percentage editing preserves normalized project values and undo", async ({
   expect(saved.layers[0].opacity).toBe(0.35);
 });
 
-test("collapsed desktop panels leave no hidden keyboard stops", async ({
+test("desktop panel toggles stay in place and leave no hidden keyboard stops", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
+  const layers = page.getByRole("button", {
+    name: "Layers panel",
+    exact: true,
+  });
+  const inspector = page.getByRole("button", {
+    name: "Inspector panel",
+    exact: true,
+  });
+  const leftPosition = await layers.boundingBox();
+  const rightPosition = await inspector.boundingBox();
+  const toolbar = (await page.getByRole("banner").boundingBox())!;
+  expect(leftPosition!.y).toBeGreaterThan(toolbar.y + toolbar.height);
+  expect(rightPosition!.y).toBe(leftPosition!.y);
+  expect(leftPosition!.x).toBeLessThan(rightPosition!.x);
   const boardBefore = await page.locator(".workspace").boundingBox();
-  await page.getByRole("button", { name: "Layers panel", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Inspector panel", exact: true })
-    .click();
+  await layers.press("Enter");
+  await inspector.press("Enter");
+  await expect(inspector).toBeFocused();
+  await expect(layers).toHaveAttribute("aria-expanded", "false");
+  await expect(inspector).toHaveAttribute("aria-expanded", "false");
+  expect(await layers.boundingBox()).toEqual(leftPosition);
+  expect(await inspector.boundingBox()).toEqual(rightPosition);
   await expect(page.locator("#layers-panel")).toBeHidden();
   await expect(page.locator("#inspector-panel")).toBeHidden();
   const boardAfter = await page.locator(".workspace").boundingBox();
@@ -130,9 +147,8 @@ test("collapsed desktop panels leave no hidden keyboard stops", async ({
       await page.evaluate(() => !!document.activeElement?.closest("[hidden]")),
     ).toBe(false);
   }
-  await page
-    .getByRole("button", { name: "Inspector panel", exact: true })
-    .click();
+  await inspector.press("Enter");
+  await expect(inspector).toBeFocused();
   await expect(page.getByLabel("Layer name")).toBeVisible();
 });
 

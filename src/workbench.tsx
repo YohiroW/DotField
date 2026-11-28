@@ -22,8 +22,10 @@ import {
   ChevronLeft,
   Image as ImageIcon,
   Pencil,
-  PanelLeft,
-  PanelRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   ArrowDown,
   ArrowUp,
   Copy,
@@ -996,30 +998,6 @@ export function Workbench() {
           <div className="toolbar-preferences">
             <ThemeMenu />
             <LanguageMenu />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="panel-toggle"
-              title={t("Layers panel")}
-              aria-label={t("Layers panel")}
-              aria-expanded={showLayers}
-              aria-controls="layers-panel"
-              onClick={toggleLayers}
-            >
-              <PanelLeft size={18} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="panel-toggle"
-              title={t("Inspector panel")}
-              aria-label={t("Inspector panel")}
-              aria-expanded={showInspector}
-              aria-controls="inspector-panel"
-              onClick={toggleInspector}
-            >
-              <PanelRight size={18} />
-            </Button>
           </div>
           <Button
             variant="default"
@@ -1033,6 +1011,24 @@ export function Workbench() {
         <div
           className={`main-layout ${showLayers ? "with-layers" : ""} ${showInspector ? "with-inspector" : ""}`}
         >
+          {!compact && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="panel-toggle panel-toggle-left"
+              title={t(showLayers ? "Hide layers panel" : "Show layers panel")}
+              aria-label={t("Layers panel")}
+              aria-expanded={showLayers}
+              aria-controls="layers-panel"
+              onClick={toggleLayers}
+            >
+              {showLayers ? (
+                <PanelLeftClose size={18} />
+              ) : (
+                <PanelLeftOpen size={18} />
+              )}
+            </Button>
+          )}
           <aside
             id="layers-panel"
             onKeyDown={returnToPanelSwitcher}
@@ -1040,7 +1036,7 @@ export function Workbench() {
             className="left-panel"
             hidden={!showLayers}
           >
-            <div className="section-heading">
+            <div className="section-heading layers-heading">
               <h2>{t("Layers")}</h2>
               <NativeSelect
                 className="add-layer-select"
@@ -1595,6 +1591,26 @@ export function Workbench() {
               </ToolButton>
             </div>
           </main>
+          {!compact && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="panel-toggle panel-toggle-right"
+              title={t(
+                showInspector ? "Hide inspector panel" : "Show inspector panel",
+              )}
+              aria-label={t("Inspector panel")}
+              aria-expanded={showInspector}
+              aria-controls="inspector-panel"
+              onClick={toggleInspector}
+            >
+              {showInspector ? (
+                <PanelRightClose size={18} />
+              ) : (
+                <PanelRightOpen size={18} />
+              )}
+            </Button>
+          )}
           <Tabs
             asChild
             value={inspectorTab}

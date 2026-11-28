@@ -162,6 +162,7 @@
   );
 }
 .main-layout {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: 1;
@@ -1273,9 +1274,6 @@
   .inspector-title {
     padding: 9px 18px;
   }
-  .panel-toggle {
-    display: none;
-  }
   .statusbar {
     display: none;
   }
@@ -1479,6 +1477,64 @@
 }
 .preset-modal {
   width: 800px;
+}
+@media (width > 1100px) {
+  .main-layout {
+    --panel-toggle-size: 36px;
+    --panel-edge-inset: 14px;
+    --panel-top-inset: 12px;
+    --panel-header-inset: calc(
+      var(--panel-edge-inset) + var(--panel-toggle-size) + 6px
+    );
+  }
+  .panel-toggle {
+    position: absolute;
+    z-index: 4;
+    top: var(--panel-top-inset);
+    width: var(--panel-toggle-size);
+    height: var(--panel-toggle-size);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .panel-toggle-left {
+    left: var(--panel-edge-inset);
+  }
+  .panel-toggle-right {
+    right: var(--panel-edge-inset);
+  }
+  .panel-toggle[aria-expanded="true"] {
+    border-color: transparent;
+    background: transparent;
+  }
+  .panel-toggle:hover {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+  .left-panel {
+    padding-top: 0;
+    scroll-padding-top: calc(
+      var(--panel-top-inset) + var(--panel-toggle-size) + 8px
+    );
+  }
+  .layers-heading {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    flex: none;
+    margin: 0 calc(-1 * var(--panel-edge-inset));
+    padding: var(--panel-top-inset) var(--panel-edge-inset) 8px
+      var(--panel-header-inset);
+    background: var(--sidebar);
+  }
+  .inspector-navigation {
+    margin-right: var(--panel-header-inset);
+  }
+}
+@media (width > 1100px) and (pointer: coarse) {
+  .main-layout {
+    --panel-toggle-size: 44px;
+  }
 }
 @media (max-width: 1100px) {
   .inspector-navigation {
@@ -1742,8 +1798,7 @@
 .dimension-row input:focus-visible {
   outline: none;
 }
-.canvas-toolbar [aria-pressed="true"],
-.panel-toggle[aria-expanded="true"] {
+.canvas-toolbar [aria-pressed="true"] {
   color: var(--ink-accent);
   background-color: var(--selected);
 }
