@@ -90,7 +90,7 @@ export function LayerInspector({
                 value={shape}
                 title={name}
                 variant="outline"
-                className="h-[58px] flex-col rounded-md border border-input px-1 text-[11px] data-[state=on]:border-primary/65 data-[state=on]:bg-selected data-[state=on]:text-primary"
+                className="h-[58px] flex-col rounded-md border border-border bg-control px-1 text-xs data-[state=on]:border-primary/65 data-[state=on]:bg-selected data-[state=on]:text-ink-accent"
               >
                 {shape === "custom" ? (
                   <Upload size={18} />

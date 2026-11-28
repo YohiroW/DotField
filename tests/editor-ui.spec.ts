@@ -158,9 +158,20 @@ for (const width of [390, 775]) {
     await expect(
       page.getByLabel("Canvas width", { exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("tab", { name: "Canvas", exact: true }),
-    ).toHaveCSS("background-color", "rgb(45, 66, 88)");
+    const activeTab = page.getByRole("tab", { name: "Canvas", exact: true });
+    await expect(activeTab).toHaveAttribute("aria-selected", "true");
+    await expect
+      .poll(() =>
+        activeTab.evaluate((tab) => {
+          const list = tab.closest('[role="tablist"]')!;
+          const plate = getComputedStyle(list, "::before");
+          return (
+            new DOMMatrixReadOnly(plate.transform).m41 /
+            tab.getBoundingClientRect().width
+          );
+        }),
+      )
+      .toBeCloseTo(1, 1);
     await page.screenshot({ path: `test-results/editor-${width}.png` });
     await page.getByRole("button", { name: /^(File|文件)$/ }).click();
     for (const name of ["New project", "Open project", "Save project"]) {

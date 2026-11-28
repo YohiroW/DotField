@@ -1,28 +1,111 @@
 @import "tailwindcss";
 @import "./components/editor/workspace.css";
 
+@font-face {
+  font-family: "Outfit";
+  src: url("@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Claude+ palette. Native widgets and portals also follow the OS appearance. */
 :root {
-  color-scheme: dark;
-  --background: #23272d;
-  --foreground: #eff2f6;
-  --card: #2c3139;
-  --card-foreground: var(--foreground);
-  --popover: #292e36;
-  --popover-foreground: var(--foreground);
-  --primary: #a4cfff;
-  --primary-foreground: #122a42;
-  --secondary: #2c3139;
-  --secondary-foreground: var(--foreground);
-  --muted: #191d23;
-  --muted-foreground: #adb7c4;
-  --accent: #39414c;
-  --accent-foreground: #fff;
-  --destructive: #ff9f99;
-  --border: #383e48;
-  --input: #49525e;
-  --ring: #a4cfff;
-  --selected: #2d4258;
-  --radius: 0.3rem;
+  color-scheme: light dark;
+  --background: light-dark(
+    oklch(0.9818 0.0054 95.0986),
+    oklch(0.2679 0.0036 106.6427)
+  );
+  --foreground: light-dark(
+    oklch(0.3438 0.0269 95.7226),
+    oklch(0.9576 0.0027 106.4494)
+  );
+  --card: light-dark(
+    oklch(0.9665 0.0067 97.3521),
+    oklch(0.2928 0.0018 106.5092)
+  );
+  --card-foreground: light-dark(
+    oklch(0.1908 0.002 106.5859),
+    oklch(0.9818 0.0054 95.0986)
+  );
+  --popover: light-dark(oklch(1 0 0), oklch(0.3085 0.0035 106.6039));
+  --popover-foreground: light-dark(
+    oklch(0.2671 0.0196 98.939),
+    oklch(0.9211 0.004 106.4781)
+  );
+  --primary: light-dark(
+    oklch(0.6171 0.1375 39.0427),
+    oklch(0.6724 0.1308 38.7559)
+  );
+  --primary-foreground: light-dark(oklch(1 0 0), oklch(0.1908 0.002 106.5859));
+  --secondary: light-dark(
+    oklch(0.9245 0.0138 92.9892),
+    oklch(0.9818 0.0054 95.0986)
+  );
+  --secondary-foreground: light-dark(
+    oklch(0.4334 0.0177 98.6048),
+    oklch(0.3085 0.0035 106.6039)
+  );
+  --muted: light-dark(
+    oklch(0.9341 0.0153 90.239),
+    oklch(0.2213 0.0038 106.707)
+  );
+  --muted-foreground: light-dark(
+    oklch(0.5341 0.0078 97.4503),
+    oklch(0.7713 0.0169 99.0657)
+  );
+  --accent: light-dark(
+    oklch(0.9245 0.0138 92.9892),
+    oklch(0.213 0.0078 95.4245)
+  );
+  --accent-foreground: light-dark(
+    oklch(0.2671 0.0196 98.939),
+    oklch(0.9663 0.008 98.8792)
+  );
+  --destructive: light-dark(
+    oklch(0.1908 0.002 106.5859),
+    oklch(0.6368 0.2078 25.3313)
+  );
+  --border: light-dark(
+    oklch(0.8847 0.0069 97.3627),
+    oklch(0.3618 0.0101 106.8928)
+  );
+  --input: light-dark(
+    oklch(0.7621 0.0156 98.3528),
+    oklch(0.4336 0.0113 100.2195)
+  );
+  --ring: light-dark(
+    oklch(0.6171 0.1375 39.0427),
+    oklch(0.6724 0.1308 38.7559)
+  );
+  --sidebar: light-dark(
+    oklch(0.9663 0.008 98.8792),
+    oklch(0.2357 0.0024 67.7077)
+  );
+  --control: light-dark(var(--popover), var(--card));
+  --mat: light-dark(oklch(0.916 0.012 91), var(--muted));
+  --selected: color-mix(in oklab, var(--primary) 13%, var(--background));
+  --selected-border: color-mix(in oklab, var(--primary) 55%, var(--border));
+  --ink-accent: light-dark(oklch(0.485 0.123 39), oklch(0.79 0.098 40));
+  --action: light-dark(oklch(0.552 0.136 39), var(--primary));
+  --subtle-ink: color-mix(
+    in oklab,
+    var(--foreground) 20%,
+    var(--muted-foreground)
+  );
+  --success: light-dark(#61764b, #a4b98b);
+  --radius: 1rem;
+  --lift: 0 3px 8px -4px #221a121f, 0 10px 24px -12px #221a1226;
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
@@ -46,8 +129,17 @@
   --color-ring: var(--ring);
   --color-selected: var(--selected);
 
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
+  --color-control: var(--control);
+  --color-action: var(--action);
+  --color-ink-accent: var(--ink-accent);
+  --font-sans:
+    "Outfit", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --radius-sm: calc(var(--radius) * 0.375);
+  --radius-md: calc(var(--radius) * 0.5);
+  --radius-lg: calc(var(--radius) * 0.75);
+  --radius-xl: var(--radius);
   --text-sm: 0.8125rem;
 }
 
@@ -57,12 +149,14 @@
   }
   body {
     @apply bg-background text-foreground;
-    font:
-      13px/1.35 -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    font: 14px/1.4 var(--font-sans);
+    caret-color: var(--ink-accent);
+    scrollbar-color: var(--input) transparent;
     font-synthesis: none;
+  }
+  ::selection {
+    background: var(--selected-border);
+    color: var(--foreground);
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -93,7 +187,7 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --muted-foreground: #d3dad5;
-    --border: #727b76;
+    --muted-foreground: var(--foreground);
+    --border: var(--muted-foreground);
   }
 }

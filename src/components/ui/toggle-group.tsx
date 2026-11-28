@@ -67,7 +67,7 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
-        "h-auto min-h-7 pointer-coarse:min-h-11 flex-1 min-w-0 px-2 text-xs data-[state=on]:bg-selected data-[state=on]:text-primary focus:z-10 focus-visible:z-10",
+        "h-auto min-h-7 pointer-coarse:min-h-11 flex-1 min-w-0 px-2 text-xs data-[state=on]:bg-selected data-[state=on]:text-ink-accent focus:z-10 focus-visible:z-10",
         "data-[spacing=0]:rounded-none data-[spacing=0]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l",
         className,
       )}
