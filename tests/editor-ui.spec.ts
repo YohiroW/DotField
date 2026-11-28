@@ -280,3 +280,24 @@ test("parameter sliders expose their values and group a held arrow key into one 
   await page.getByLabel("Enable variation", { exact: true }).check();
   await expect(disabled).toBeEnabled();
 });
+
+test("short viewports keep a usable fit preview clear of the toolbar while adjusting the inspector", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const [width, height] of [
+    [735, 380],
+    [600, 320],
+    [390, 500],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const nav = page.getByRole("navigation", { name: "Workspace panels" });
+    await nav.getByRole("button", { name: "Inspector" }).click();
+    await expect(page.getByLabel("Layer name")).toBeVisible();
+    const board = (await page.locator(".artboard").boundingBox())!;
+    const tools = (await page.locator(".canvas-toolbar").boundingBox())!;
+    expect(board.width).toBeGreaterThan(115);
+    expect(board.y + board.height).toBeLessThanOrEqual(tools.y);
+    await nav.getByRole("button", { name: "Artwork" }).click();
+  }
+});
