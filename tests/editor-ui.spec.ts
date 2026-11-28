@@ -337,3 +337,40 @@ test("compact panel shortcuts move keyboard focus into the panel and Escape retu
     await expect(page.locator("#" + id)).toBeHidden();
   }
 });
+
+test("visibility controls identify even identically named fields", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", {
+      name: "Hide layer 1, Forest / Ripples",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Show layer 1, Forest / Ripples",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.getByLabel("Add field", { exact: true }).selectOption("noise");
+  await page
+    .getByRole("button", {
+      name: "Disable field 2, Noise in Coral / Ripples",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Enable field 2, Noise in Coral / Ripples",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Disable field 1, Noise in Coral / Ripples",
+      exact: true,
+    }),
+  ).toBeVisible();
+});

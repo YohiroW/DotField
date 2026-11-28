@@ -119,7 +119,7 @@ test("image shortcut creates a bound backing and persists controls", async ({
     await page
       .locator(".layer-card")
       .filter({ hasText: name })
-      .getByRole("button", { name: "Hide layer", exact: true })
+      .getByRole("button", { name: /^Hide layer / })
       .click();
   }
   const data = await page.evaluate(() => {

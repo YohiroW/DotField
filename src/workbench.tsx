@@ -1114,7 +1114,12 @@ export function Workbench() {
                     </div>
                   </ToggleGroupItem>
                   <ToolButton
-                    title={l.visible ? t("Hide layer") : t("Show layer")}
+                    title={t(
+                      l.visible
+                        ? "Hide layer {number}, {name}"
+                        : "Show layer {number}, {name}",
+                      { number: reverseIndex + 1, name: localizedName(l) },
+                    )}
                     onClick={() =>
                       apply((p) => {
                         p.layers.find((a) => a.id === l.id)!.visible =
@@ -1233,9 +1238,16 @@ export function Workbench() {
                           </div>
                         </ToggleGroupItem>
                         <ToolButton
-                          title={
-                            f.enabled ? t("Disable field") : t("Enable field")
-                          }
+                          title={t(
+                            f.enabled
+                              ? "Disable field {number}, {name} in {layer}"
+                              : "Enable field {number}, {name} in {layer}",
+                            {
+                              number: i + 1,
+                              name: t(labels[f.kind]),
+                              layer: localizedName(active),
+                            },
+                          )}
                           onClick={() =>
                             apply((p) => {
                               dotLayer(p, active!.id).fields.find(

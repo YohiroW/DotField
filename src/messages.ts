@@ -81,8 +81,8 @@ export const zhCN: Record<string, string> = {
   "{count} field · {grid}": "{count} 个场 · {grid}",
   "{count} fields · {grid}": "{count} 个场 · {grid}",
   "{count} / 8 layers": "{count} / 8 个图层",
-  "Hide layer": "隐藏图层",
-  "Show layer": "显示图层",
+  "Hide layer {number}, {name}": "隐藏第{number}个图层：{name}",
+  "Show layer {number}, {name}": "显示第{number}个图层：{name}",
   "Move layer up": "上移图层",
   "Move layer down": "下移图层",
   "Duplicate layer": "复制图层",
@@ -97,8 +97,10 @@ export const zhCN: Record<string, string> = {
   Multiply: "正片叠底",
   Maximum: "取最大值",
   Minimum: "取最小值",
-  "Disable field": "禁用场",
-  "Enable field": "启用场",
+  "Disable field {number}, {name} in {layer}":
+    "禁用「{layer}」中的第{number}个场：{name}",
+  "Enable field {number}, {name} in {layer}":
+    "启用「{layer}」中的第{number}个场：{name}",
   "Add field": "添加场",
   "Stored on this device": "保存在此设备上",
   Artwork: "作品",
