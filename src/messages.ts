@@ -31,6 +31,7 @@ export const zhCN: Record<string, string> = {
   "End X": "终点 X",
   "End Y": "终点 Y",
   "Hidden · Excluded from export": "已隐藏 · 不导出此图层",
+  "New from photo": "从照片新建",
   "Create photo halftone": "从图片生成网点",
   "Halftone / {name}": "网点 / {name}",
   "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.":

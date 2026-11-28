@@ -30,6 +30,7 @@ import {
   Eye,
   EyeOff,
   Grid2X2,
+  ImagePlus,
   Layers,
   Maximize,
   Minus,
@@ -49,6 +50,7 @@ import {
   type Layer,
   type PictureLayer,
   pictureLayer,
+  photoHalftoneLayer,
   dotLayer,
   type Field,
   type FieldKind,
@@ -192,6 +194,7 @@ export function Workbench() {
     assetInput = useRef<HTMLInputElement>(null),
     projectInput = useRef<HTMLInputElement>(null),
     pictureInput = useRef<HTMLInputElement>(null),
+    newPhotoInput = useRef<HTMLInputElement>(null),
     pictureReplace = useRef<string | null>(null);
   const begin = () => {
     if (!transaction.current) transaction.current = projectRef.current;
@@ -544,6 +547,42 @@ export function Workbench() {
       setBusy(false);
     }
   };
+  async function newFromPhoto(file: File) {
+    setBusy(true);
+    try {
+      const asset = await readPicture(file);
+      const next: Project = blank();
+      const scale = Math.min(1, 4096 / Math.max(asset.width, asset.height));
+      next.width = Math.max(64, Math.round(asset.width * scale));
+      next.height = Math.max(64, Math.round(asset.height * scale));
+      next.name = (file.name.replace(/\.[^.]+$/, "") || file.name).slice(
+        0,
+        100,
+      );
+      next.customName = true;
+      const source = pictureLayer(asset, next);
+      source.visible = false;
+      const dots = photoHalftoneLayer(source);
+      dots.spacing = Math.max(
+        4,
+        Math.round(Math.max(next.width, next.height) / 120),
+      );
+      dots.max = dots.spacing;
+      next.assets = [asset];
+      next.layers = [source, dots];
+      replace(next);
+      setSelected(dots.id);
+      setFieldId(dots.fields[0].id);
+      setTool("select");
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      revealInspector();
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const loadPicture = async (file: File) => {
     const replaceId = pictureReplace.current;
     setBusy(true);
@@ -873,6 +912,18 @@ export function Workbench() {
               }
             />
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="new-photo-button"
+            title={t("New from photo")}
+            aria-label={t("New from photo")}
+            disabled={busy || !ready}
+            onClick={() => newPhotoInput.current?.click()}
+          >
+            <ImagePlus size={15} />
+            <span>{t("New from photo")}</span>
+          </Button>
           <span className="local-label">
             <span className="status-dot" />
             {t(saveStatus)}
@@ -1637,12 +1688,7 @@ export function Workbench() {
                             className="w-full"
                             disabled={project.layers.length >= 8}
                             onClick={() => {
-                              const tone = field("photo");
-                              tone.photo!.pictureId = activePicture.id;
-                              const dots = layer();
-                              dots.color = "#242830";
-                              dots.name = "Halftone / " + activePicture.name;
-                              dots.fields = [tone];
+                              const dots = photoHalftoneLayer(activePicture);
                               // Keep the source as an editable guide and show its halftone immediately.
                               apply((p) => {
                                 const index = p.layers.findIndex(
@@ -1652,7 +1698,7 @@ export function Workbench() {
                                 p.layers.splice(index + 1, 0, dots);
                               });
                               setSelected(dots.id);
-                              setFieldId(tone.id);
+                              setFieldId(dots.fields[0].id);
                               revealInspector();
                             }}
                           >
@@ -1792,6 +1838,17 @@ export function Workbench() {
           hidden
           onChange={(e) => {
             if (e.target.files?.[0]) void loadPicture(e.target.files[0]);
+            e.target.value = "";
+          }}
+        />
+        <Input
+          ref={newPhotoInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void newFromPhoto(file);
             e.target.value = "";
           }}
         />

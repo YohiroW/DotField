@@ -231,6 +231,17 @@ export function layer(): Layer {
     fields: [field()],
   };
 }
+export function photoHalftoneLayer(source: PictureLayer): Layer {
+  const tone = field("photo");
+  tone.photo!.pictureId = source.id;
+  return {
+    ...layer(),
+    name: "Halftone / " + source.name,
+    color: "#242830",
+    fields: [tone],
+  };
+}
+
 export function blank(): Project & { layers: Layer[] } {
   return {
     version: 1,

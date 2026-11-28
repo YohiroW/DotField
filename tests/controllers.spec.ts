@@ -302,3 +302,36 @@ test("comparison stays available during local line edits and the divider remains
   await compare.click();
   await expect(divider).toHaveCount(0);
 });
+
+test("a photo can start an editable document from the compact toolbar, in one undo step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  const action = page.getByRole("button", {
+    name: "New from photo",
+    exact: true,
+  });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  const chooser = page.waitForEvent("filechooser");
+  await action.click();
+  await (await chooser).setFiles("tests/fixtures/v1-contour.png");
+  await expect(page.getByLabel("Project name")).toHaveValue("v1-contour");
+  await expect(page.getByLabel("Tone source", { exact: true })).toContainText(
+    "v1-contour.png",
+  );
+  const p = await currentProject(page);
+  expect([p.width, p.height]).toEqual([480, 320]);
+  expect(
+    p.layers.map((l: { kind: string; visible: boolean }) => [
+      l.kind,
+      l.visible,
+    ]),
+  ).toEqual([
+    ["image", false],
+    ["dots", true],
+  ]);
+  expect(p.layers[1].fields[0].photo.pictureId).toBe(p.layers[0].id);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByLabel("Project name")).toHaveValue("Two-tone tide");
+});
