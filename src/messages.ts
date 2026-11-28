@@ -37,6 +37,10 @@ export const zhCN: Record<string, string> = {
   "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.":
     "在画板上拖动以绘制线段。拖端点改变方向，拖侧面的手柄调整影响范围。",
   Language: "语言",
+  Theme: "主题",
+  "Follow system": "跟随系统",
+  Light: "浅色",
+  Dark: "深色",
   "Follow browser language": "跟随浏览器语言",
   File: "文件",
   "New project": "新建项目",

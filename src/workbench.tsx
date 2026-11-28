@@ -67,6 +67,7 @@ import { readPicture, readAsset, cropAsset } from "@/assets";
 import { loadLocal, saveLocal, validateProject } from "@/storage";
 
 import { FileMenu, LanguageMenu } from "@/components/editor/navigation";
+import { ThemeMenu } from "@/components/editor/theme-menu";
 import { useCompactLayout } from "@/components/editor/use-compact-layout";
 import {
   fieldIcons,
@@ -938,7 +939,10 @@ export function Workbench() {
             <span className="status-dot" />
             {t(saveStatus)}
           </span>
-          <LanguageMenu />
+          <div className="toolbar-preferences">
+            <ThemeMenu />
+            <LanguageMenu />
+          </div>
           <div className="header-actions">
             <Button
               variant="ghost"

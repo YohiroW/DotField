@@ -3,7 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111314" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Restore the workspace appearance before the first paint.
+      try {
+        const theme = localStorage.getItem("halftone-theme");
+        if (theme === "light" || theme === "dark")
+          document.documentElement.dataset.theme = theme;
+      } catch {
+        // The system appearance is the default when storage is unavailable.
+      }
+    </script>
     <title>HalfTone — Pattern studio</title>
   </head>
   <body>

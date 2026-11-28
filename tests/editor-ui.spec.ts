@@ -393,7 +393,7 @@ test("compact headers keep import and export fully reachable", async ({
     [900, 640],
   ]) {
     await page.setViewportSize({ width, height });
-    for (const name of ["New from photo", "Export"]) {
+    for (const name of ["Theme", "Language", "New from photo", "Export"]) {
       const control = page.getByRole("button", { name, exact: true });
       await expect(control).toBeInViewport({ ratio: 1 });
     }

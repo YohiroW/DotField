@@ -123,7 +123,6 @@ export function LanguageMenu() {
         <Button
           variant="ghost"
           size="icon"
-          className="language-trigger"
           aria-label={t("Language")}
           title={t("Language")}
         >

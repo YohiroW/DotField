@@ -1,6 +1,17 @@
 @import "tailwindcss";
 @import "./components/editor/workspace.css";
 
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 @font-face {
   font-family: "Outfit";
   src: url("@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2")
@@ -18,7 +29,7 @@
   font-display: swap;
 }
 
-/* Claude+ palette. Native widgets and portals also follow the OS appearance. */
+/* The document scheme selects the Claude+ palette for controls and portals. */
 :root {
   color-scheme: light dark;
   --background: light-dark(
@@ -106,6 +117,13 @@
   --radius: 1rem;
   --lift: 0 3px 8px -4px #221a121f, 0 10px 24px -12px #221a1226;
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
