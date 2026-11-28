@@ -13,6 +13,7 @@ import {
   t,
   useLocale,
   localizedName,
+  hasLegacyPresetName,
   errorMessage,
   type Message,
 } from "@/i18n";
@@ -480,7 +481,11 @@ export function Workbench() {
   ]);
   function applyPreset(i: number) {
     const p = preset(i);
-    replace(p);
+    apply((draft) => {
+      Object.assign(draft, p, {
+        name: hasLegacyPresetName(draft) ? p.name : draft.name,
+      });
+    });
     setSelected(p.layers[0].id);
     setFieldId(null);
     setModal(null);

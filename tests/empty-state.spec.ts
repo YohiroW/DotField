@@ -48,9 +48,9 @@ test("empty composition stays usable and supports undo, add, presets and reload"
   });
   await expect(empty.getByRole("button")).toHaveCount(1);
   await page.getByRole("button", { name: "Presets", exact: true }).click();
-  await page.getByRole("button", { name: "Preview Star study" }).click();
+  await page.getByRole("button", { name: "Preview preset 6" }).click();
   await page.getByRole("button", { name: "Apply preset" }).click();
-  await expect(page.getByLabel("Project name")).toHaveValue("Star study");
+  await expect(page.getByLabel("Project name")).toHaveValue("Untitled");
   await expect(empty).toHaveCount(0);
   expect(errors).toEqual([]);
 });

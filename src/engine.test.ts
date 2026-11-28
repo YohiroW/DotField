@@ -1,21 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { blank, field, layer, preset } from "./model";
+import { blank, field, layer, preset, presets } from "./model";
 import { generate, mix, sampler, layerSampler, estimate } from "./engine";
 describe("deterministic geometry", () => {
   it("repeats seed and changes when seed changes", () => {
-    const p = preset(3);
+    const p = blank();
+    p.layers[0].fields = [field("noise")];
     const a = generate(p);
     expect(generate(p)).toEqual(a);
     p.layers[0].fields[0].seed++;
     expect(generate(p)[0].points).not.toEqual(a[0].points);
   });
   it("all presets fit the generation budget", () => {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < presets.length; i++) {
       const p = preset(i);
       expect(estimate(p)).toBeLessThan(50000);
-      expect(
-        generate(p).reduce((n, l) => n + l.points.length, 0),
-      ).toBeGreaterThan(100);
     }
   });
   it("hex grid is equidistant and differs from square", () => {

@@ -129,9 +129,17 @@ export function errorMessage(error: unknown): Message {
   return { key: "Something went wrong. Please try again." };
 }
 
-const defaultNames = [
-  "Untitled",
-  "Halftone layer",
+const legacyPresetNames = [
+  "Newsprint still life",
+  "Two-ink still life",
+  "Stipple moon",
+  "Houndstooth",
+  "Moiré rosettes",
+  "Atomic stars",
+  "Optical fold",
+  "Radial gradient",
+  "Concentric ripples",
+  "Sunburst",
   "Two-tone tide",
   "Gradient dots",
   "Radial bloom",
@@ -139,6 +147,19 @@ const defaultNames = [
   "Ripple study",
   "Crossed grids",
   "Star study",
+];
+
+const defaultNames = [
+  "Untitled",
+  "Halftone layer",
+  ...legacyPresetNames,
+  "Black plate",
+  "Vermilion plate",
+  "Teal plate",
+  "Ultramarine plate",
+  "Carmine plate",
+  "Porcelain stars",
+  "Ochre satellites",
   "Graphite / Ripples",
   "Terracotta / Ripples",
   "Steel blue / Ripples",
@@ -150,6 +171,16 @@ const defaultNames = [
 const legacyNames = Object.fromEntries(
   defaultNames.map((key) => [zhCN[key], key]),
 );
+
+export function hasLegacyPresetName(project: {
+  name: string;
+  customName?: boolean;
+}) {
+  return (
+    !project.customName &&
+    legacyPresetNames.includes(localizedName(project, "en"))
+  );
+}
 
 // Old projects stored translated defaults. Resolve these only for display;
 // user edits and original project data remain untouched.

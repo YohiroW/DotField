@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { blank } from "../src/model";
+import { blank, presets } from "../src/model";
 
 async function language(page: Page, locale: "en" | "zh-CN") {
   await page.getByRole("button", { name: /^(Language|语言)$/ }).click();
@@ -26,7 +26,7 @@ test("switching languages preserves edits, selection and undo, and survives relo
   await expect(page.getByText("DotField", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "场属性" })).toBeVisible();
   await expect(page.locator(".field-card.selected")).toHaveCount(selected);
-  await expect(page.getByLabel("项目名称")).toHaveValue("双色潮汐");
+  await expect(page.getByLabel("项目名称")).toHaveValue("未命名作品");
   await expect(page.getByLabel("添加场").locator("option")).toHaveText([
     "添加场",
     "均匀",
@@ -54,7 +54,7 @@ test("switching languages preserves edits, selection and undo, and survives relo
   await expect(page.getByLabel("图层名称")).toHaveValue("Radial bloom");
   await language(page, "en");
   await expect(page.getByLabel("Layer name")).toHaveValue("Radial bloom");
-  await expect(page.getByLabel("Project name")).toHaveValue("Two-tone tide");
+  await expect(page.getByLabel("Project name")).toHaveValue("Untitled");
 });
 
 test("legacy defaults translate without rewriting saved names and custom names survive switching", async ({
@@ -86,10 +86,10 @@ test("legacy defaults translate without rewriting saved names and custom names s
   await language(page, "en");
   await expect(page.getByLabel("Project name")).toHaveValue("我的海报");
   await page.getByRole("button", { name: "Presets", exact: true }).click();
-  await page.getByRole("button", { name: "Preview Radial bloom" }).click();
+  await page.getByRole("button", { name: "Preview preset 2" }).click();
   await page.getByRole("button", { name: "Apply preset" }).click();
   await language(page, "zh-CN");
-  await expect(page.getByLabel("项目名称")).toHaveValue("径向聚集");
+  await expect(page.getByLabel("项目名称")).toHaveValue("我的海报");
 });
 
 test("Chinese controls, presets, export and errors are localized at desktop and mobile sizes", async ({
@@ -101,7 +101,7 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
   await page.getByText("随机变化", { exact: true }).click();
   await expect(page.getByLabel("启用随机变化")).toBeVisible();
   await expect(
-    page.getByRole("radio", { name: "选择图层 石墨灰 / 波纹", exact: true }),
+    page.getByRole("radio", { name: "选择图层 黑墨版", exact: true }),
   ).toBeVisible();
   await page.getByRole("tab", { name: "画布", exact: true }).click();
   await expect(page.getByLabel("宽高比")).toHaveValue("1200x1200");
@@ -109,9 +109,9 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
   await page.screenshot({ path: "test-results/localization-zh-desktop.png" });
   await page.getByRole("button", { name: "预设", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "预览星形实验" }),
+    page.getByRole("button", { name: "预览预设 6" }),
   ).toBeVisible();
-  await expect(page.locator(".preset-card")).toHaveCount(7);
+  await expect(page.locator(".preset-card")).toHaveCount(presets.length);
   await page.getByRole("button", { name: "关闭对话框" }).click();
   await page.getByRole("button", { name: "导出", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "导出" })).toContainText(

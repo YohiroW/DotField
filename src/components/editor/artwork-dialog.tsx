@@ -84,11 +84,13 @@ export default function ArtworkDialog({
                 <ArrowLeft size={17} />
               </Button>
             )}
-            <DialogTitle>
+            <DialogTitle
+              className={previewIndex === null ? undefined : "sr-only"}
+            >
               {modal === "presets"
                 ? previewIndex === null
                   ? t("Choose a preset")
-                  : t(presets[previewIndex])
+                  : t("Preview preset {number}", { number: previewIndex + 1 })
                 : t("Export artwork")}
             </DialogTitle>
           </div>
@@ -123,14 +125,13 @@ export default function ArtworkDialog({
               </>
             )}
             <div className="preset-grid" hidden={previewIndex !== null}>
-              {presets.map((name, i) => (
+              {presets.map((_, i) => (
                 <Button
                   variant="ghost"
                   size="content"
                   className="preset-card"
-                  key={name}
-                  title={t(name)}
-                  aria-label={t("Preview {name}", { name: t(name) })}
+                  key={i}
+                  aria-label={t("Preview preset {number}", { number: i + 1 })}
                   onClick={(event) => {
                     selectedCard.current = event.currentTarget;
                     setPreviewIndex(i);

@@ -56,6 +56,18 @@ async function readPixels(data: string) {
 
 export type PixelCache = Map<string, Promise<ImageData>>;
 
+export function prepareProjectPhotoSamplers(
+  project: Project,
+  cache: PixelCache,
+) {
+  const fields = project.layers.flatMap((layer) =>
+    layer.kind === "dots" && layer.visible
+      ? layer.fields.filter((f) => f.enabled && f.kind === "photo")
+      : [],
+  );
+  return preparePhotoSamplers(project, fields, cache);
+}
+
 export async function preparePhotoSamplers(
   project: Project,
   fields: Field[],

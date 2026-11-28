@@ -367,5 +367,5 @@ test("a photo can start an editable document from the compact toolbar, in one un
   ]);
   expect(p.layers[1].fields[0].photo.pictureId).toBe(p.layers[0].id);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(page.getByLabel("Project name")).toHaveValue("Two-tone tide");
+  await expect(page.getByLabel("Project name")).toHaveValue("Untitled");
 });

@@ -115,13 +115,8 @@ test("image shortcut creates a bound backing and persists controls", async ({
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   // Isolate the backing from the startup preset for visual QA.
-  for (const name of ["Terracotta / Ripples", "Graphite / Ripples"]) {
-    await page
-      .locator(".layer-card")
-      .filter({ hasText: name })
-      .getByRole("button", { name: /^Hide layer / })
-      .click();
-  }
+  const visibleLayers = page.getByRole("button", { name: /^Hide layer / });
+  while (await visibleLayers.count()) await visibleLayers.first().click();
   const data = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 400;

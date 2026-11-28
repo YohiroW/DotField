@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { preset, type Asset } from "@/model";
 import { generate } from "@/engine";
+import { prepareProjectPhotoSamplers } from "@/photo-sampling";
 import { paint } from "@/render";
 import { assetBox, assetImage } from "@/assets";
 export function PresetPreview({
@@ -16,19 +17,23 @@ export function PresetPreview({
     let alive = true;
     const p = preset(index),
       c = document.createElement("canvas");
-    paint(
-      c,
-      p,
-      generate(p),
-      width,
-      Math.round((width * p.height) / p.width),
-    ).then(() => {
+    async function draw() {
+      const photos = await prepareProjectPhotoSamplers(p, new Map());
+      if (!alive) return;
+      await paint(
+        c,
+        p,
+        generate(p, photos),
+        width,
+        Math.round((width * p.height) / p.width),
+      );
       if (alive && ref.current) {
         ref.current.width = c.width;
         ref.current.height = c.height;
         ref.current.getContext("2d")!.drawImage(c, 0, 0);
       }
-    });
+    }
+    void draw();
     return () => {
       alive = false;
     };

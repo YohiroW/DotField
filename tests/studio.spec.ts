@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { presets } from "../src/model";
 test("workbench renders, edits, undoes, persists and exports", async ({
   page,
 }) => {
@@ -174,10 +175,15 @@ test("renderer keeps SVG and Canvas appearance aligned", async ({ page }) => {
       engine = await import("/src/engine.ts" as string),
       render = await import("/src/render.ts" as string),
       assets = await import("/src/assets.ts" as string);
+    const { prepareProjectPhotoSamplers } = await import(
+      "/src/photo-sampling.ts" as string
+    );
+    const { validateProject } = await import("/src/storage.ts" as string);
     const errors = [];
-    for (let i = 0; i < 7; i++) {
-      const p = model.preset(i),
-        g = engine.generate(p),
+    for (let i = 0; i < model.presets.length; i++) {
+      const p = await validateProject(model.preset(i)),
+        photos = await prepareProjectPhotoSamplers(p, new Map()),
+        g = engine.generate(p, photos),
         canvas = document.createElement("canvas");
       await render.paint(canvas, p, g, 480, 480);
       const svg = await render.exportSvg(p, g),
@@ -192,12 +198,23 @@ test("renderer keeps SVG and Canvas appearance aligned", async ({ page }) => {
         b = other.getContext("2d")!.getImageData(0, 0, 480, 480).data;
       let diff = 0;
       for (let j = 0; j < a.length; j++) diff += Math.abs(a[j] - b[j]);
-      errors.push({ preset: i, mean: diff / a.length });
+      errors.push({
+        preset: i,
+        mean: diff / a.length,
+        count: g.reduce(
+          (total: number, group: { points: unknown[] }) =>
+            total + group.points.length,
+          0,
+        ),
+      });
     }
     return errors;
   });
   console.log("Canvas vs SVG mean channel error:", results);
-  for (const r of results) expect(r.mean).toBeLessThan(8);
+  for (const r of results) {
+    expect(r.count).toBeGreaterThan(100);
+    expect(r.mean).toBeLessThan(8);
+  }
 });
 test("small layout and preset selection", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 900 });
@@ -205,9 +222,9 @@ test("small layout and preset selection", async ({ page }) => {
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   await expect(page.locator(".local-label")).toHaveText("Saved on this device");
   await page.getByRole("button", { name: "Presets", exact: true }).click();
-  await page.getByRole("button", { name: "Preview Star study" }).click();
+  await page.getByRole("button", { name: "Preview preset 6" }).click();
   await page.getByRole("button", { name: "Apply preset" }).click();
-  await expect(page.getByLabel("Project name")).toHaveValue("Star study");
+  await expect(page.getByLabel("Project name")).toHaveValue("Untitled");
   await page.screenshot({
     path: "test-results/narrow-layout.png",
     fullPage: true,
@@ -310,15 +327,19 @@ test("material alpha, crop, project round-trip and performance", async ({
     } catch {
       rejected = true;
     }
+    const { prepareProjectPhotoSamplers } = await import(
+      "/src/photo-sampling.ts" as string
+    );
     const perf = [];
-    const large = m.preset(3);
+    const large = m.preset(2);
     large.layers[0].spacing = 6;
     large.layers[0].max = 6;
     for (const p of [m.preset(0), large]) {
+      const photos = await prepareProjectPhotoSamplers(p, new Map());
       const times = [];
       for (let i = 0; i < 4; i++) {
         const start = performance.now(),
-          g = e.generate(p);
+          g = e.generate(p, photos);
         await r.paint(document.createElement("canvas"), p, g, 900, 900);
         times.push(performance.now() - start);
       }
@@ -344,7 +365,10 @@ test("project import restores materials and rejects invalid projects", async ({
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   const json = await page.evaluate(async () => {
     const m = await import("/src/model.ts" as string);
-    return JSON.stringify(m.preset(6));
+    const project = m.preset(5);
+    project.name = "My stars";
+    project.customName = true;
+    return JSON.stringify(project);
   });
   await page
     .locator("input[type=file]")
@@ -354,7 +378,7 @@ test("project import restores materials and rejects invalid projects", async ({
       mimeType: "application/json",
       buffer: Buffer.from(json),
     });
-  await expect(page.getByLabel("Project name")).toHaveValue("Star study");
+  await expect(page.getByLabel("Project name")).toHaveValue("My stars");
   await expect(page.locator(".upload-pattern")).toContainText(
     "four-point-star.svg",
   );
@@ -369,7 +393,7 @@ test("project import restores materials and rejects invalid projects", async ({
   await expect(page.getByRole("alert")).toContainText(
     "Unsupported project version",
   );
-  await expect(page.getByLabel("Project name")).toHaveValue("Star study");
+  await expect(page.getByLabel("Project name")).toHaveValue("My stars");
 });
 
 test("toolbar presets preview before applying and restore focus on back and cancel", async ({
@@ -386,12 +410,33 @@ test("toolbar presets preview before applying and restore focus on back and canc
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Presets" });
   await expect(dialog.getByRole("button", { name: /^Preview / })).toHaveCount(
-    7,
+    presets.length,
   );
-  const tile = dialog.getByRole("button", { name: "Preview Gradient dots" });
+  const tile = dialog.getByRole("button", {
+    name: "Preview preset 2",
+  });
+  await expect(dialog.locator(".preset-card[title]")).toHaveCount(0);
+  // A hidden photo source must still drive the dots in the preset preview.
+  await expect
+    .poll(() =>
+      tile.locator("canvas").evaluate((canvas) => {
+        const { width, height } = canvas;
+        const data = canvas
+          .getContext("2d")!
+          .getImageData(0, 0, width, height).data;
+        let inkPixels = 0;
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i] < 100 && data[i + 3] === 255) inkPixels++;
+        return inkPixels / (width * height);
+      }),
+    )
+    .toBeGreaterThan(0.03);
   await tile.click();
   await expect(name).toHaveValue("Poster draft");
   await expect(dialog).toContainText("replaces this composition");
+  await expect(
+    dialog.getByRole("heading", { name: "Preview preset 2" }),
+  ).toHaveClass(/sr-only/);
   const back = dialog.getByRole("button", { name: "Back to presets" });
   await expect(back).toBeFocused();
   await back.press("Enter");
@@ -403,8 +448,15 @@ test("toolbar presets preview before applying and restore focus on back and canc
   await trigger.click();
   await tile.click();
   await page.getByRole("button", { name: "Apply preset", exact: true }).click();
-  await expect(name).toHaveValue("Gradient dots");
+  await expect(name).toHaveValue("Poster draft");
+  await expect(page.locator(".layer-card.selected")).toContainText(
+    "Vermilion plate",
+  );
   await expect(trigger).toBeFocused();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(".layer-card")).toContainText([
+    "pear.png",
+    "Black plate",
+  ]);
   await expect(name).toHaveValue("Poster draft");
 });

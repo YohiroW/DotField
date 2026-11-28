@@ -32,13 +32,14 @@ test("layer and field navigation work from the keyboard and expose selection", a
 }) => {
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
+  await page.getByLabel("Add layer", { exact: true }).selectOption("dots");
   const rows = page.locator(".layer-stack .row-select");
   await rows.first().focus();
   await page.keyboard.press("End");
   await expect(rows.last()).toBeFocused();
   await expect(rows.last()).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".field-owner")).toContainText(
-    "Terracotta / Ripples",
+    "Black plate",
   );
   await page.keyboard.press("Home");
   await expect(rows.first()).toBeFocused();
@@ -49,7 +50,7 @@ test("layer and field navigation work from the keyboard and expose selection", a
     page.getByRole("heading", { name: "Field properties" }),
   ).toBeVisible();
   await expect(page.locator(".inspector-context")).toContainText(
-    "Graphite / Ripples",
+    "Layer 3",
   );
   await page.getByRole("button", { name: "Back to layer" }).click();
   await expect(
@@ -366,32 +367,32 @@ test("visibility controls identify even identically named fields", async ({
   await page.goto("/");
   await page
     .getByRole("button", {
-      name: "Hide layer 1, Graphite / Ripples",
+      name: "Show layer 1, pear.png",
       exact: true,
     })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Show layer 1, Graphite / Ripples",
+      name: "Hide layer 1, pear.png",
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add field", { exact: true }).selectOption("noise");
+  await page.getByLabel("Add field", { exact: true }).selectOption("photo");
   await page
     .getByRole("button", {
-      name: "Disable field 2, Noise in Terracotta / Ripples",
+      name: "Disable field 2, Photo tone in Black plate",
       exact: true,
     })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Enable field 2, Noise in Terracotta / Ripples",
+      name: "Enable field 2, Photo tone in Black plate",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: "Disable field 1, Noise in Terracotta / Ripples",
+      name: "Disable field 1, Photo tone in Black plate",
       exact: true,
     }),
   ).toBeVisible();
@@ -405,7 +406,7 @@ test("revealing a layer action keeps visibility stationary and targets that laye
   const selected = page.locator(".layer-card.selected .row-select");
   const selectedId = await selected.getAttribute("data-row-id");
   const layers = await page.locator(".layer-card").count();
-  const visibility = row.getByRole("button", { name: /^Hide layer / });
+  const visibility = row.getByRole("button", { name: /^(Show|Hide) layer / });
   const position = await visibility.boundingBox();
   const remove = row.locator(".row-delete-action");
   await expect(remove).toBeHidden();
@@ -433,6 +434,7 @@ test("the field list deletes individual fields, including the last, with undo", 
   const list = page.getByRole("radiogroup", { name: "Fields", exact: true });
   const rows = list.getByRole("radio");
   await add.selectOption("noise");
+  await add.selectOption("noise");
   const selected = list.getByRole("radio", { checked: true });
   const id = await selected.getAttribute("data-row-id");
   const cards = list.locator(".field-card");
@@ -440,7 +442,7 @@ test("the field list deletes individual fields, including the last, with undo", 
   await cards.nth(1).hover();
   await list
     .getByRole("button", {
-      name: "Delete field 2, Noise in Terracotta / Ripples",
+      name: "Delete field 2, Noise in Black plate",
     })
     .click();
   await expect(rows).toHaveCount(count - 1);
@@ -448,7 +450,7 @@ test("the field list deletes individual fields, including the last, with undo", 
   await cards.first().hover();
   await list
     .getByRole("button", {
-      name: "Delete field 1, Noise in Terracotta / Ripples",
+      name: "Delete field 1, Noise in Black plate",
     })
     .click();
   await expect(

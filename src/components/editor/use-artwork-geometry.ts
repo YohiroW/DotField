@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Layer, Project } from "@/model";
 import { generate, estimate, type Geometry } from "@/engine";
-import { preparePhotoSamplers, type PixelCache } from "@/photo-sampling";
+import { prepareProjectPhotoSamplers, type PixelCache } from "@/photo-sampling";
 
 export function useArtworkGeometry(project: Project) {
   const cache = useRef(new Map<string, Geometry>());
@@ -21,14 +21,7 @@ export function useArtworkGeometry(project: Project) {
       const layers = project.layers.filter(
         (l): l is Layer => l.kind === "dots" && l.visible,
       );
-      const fields = layers.flatMap((l) =>
-        l.fields.filter((f) => f.enabled && f.kind === "photo"),
-      );
-      const photos = await preparePhotoSamplers(
-        project,
-        fields,
-        pixels.current,
-      );
+      const photos = await prepareProjectPhotoSamplers(project, pixels.current);
       if (cancelled) return;
       const nextCache = new Map<string, Geometry>();
       const geometry: Geometry[] = [];

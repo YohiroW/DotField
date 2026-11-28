@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { errorMessage, localizedName, matchBrowserLocale, t } from "./i18n";
+import {
+  errorMessage,
+  hasLegacyPresetName,
+  localizedName,
+  matchBrowserLocale,
+  t,
+} from "./i18n";
 import { zhCN } from "./messages";
 
 describe("localization", () => {
@@ -32,6 +38,15 @@ describe("localization", () => {
     expect(localizedName({ name: "Contour / photo.png" }, "zh-CN")).toBe(
       "轮廓 / photo.png",
     );
+  });
+
+  it("recognizes former preset titles only when the user hasn't named the project", () => {
+    expect(hasLegacyPresetName({ name: "Two-tone tide" })).toBe(true);
+    expect(hasLegacyPresetName({ name: "径向聚集" })).toBe(true);
+    expect(hasLegacyPresetName({ name: "径向聚集", customName: true })).toBe(
+      false,
+    );
+    expect(hasLegacyPresetName({ name: "My poster" })).toBe(false);
   });
 
   it("preserves custom names, even when they match a built-in name", () => {
