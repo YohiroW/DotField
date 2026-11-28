@@ -379,23 +379,30 @@ test("visibility controls identify even identically named fields", async ({
   ).toBeVisible();
 });
 
-test("compact headers keep import and export fully reachable", async ({
-  page,
-}) => {
-  await page.goto("/");
-  for (const [width, height] of [
-    [320, 740],
-    [560, 320],
-    [600, 320],
-    [735, 380],
-    [700, 844],
-    [775, 844],
-    [900, 640],
-  ]) {
-    await page.setViewportSize({ width, height });
-    for (const name of ["Theme", "Language", "New from photo", "Export"]) {
-      const control = page.getByRole("button", { name, exact: true });
-      await expect(control).toBeInViewport({ ratio: 1 });
-    }
-  }
-});
+for (const hasTouch of [false, true]) {
+  test.describe(hasTouch ? "touch header" : "pointer header", () => {
+    test.use({ hasTouch });
+    test("compact headers keep import and export fully reachable", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      for (const [width, height] of [
+        [320, 740],
+        [560, 320],
+        [600, 320],
+        [735, 380],
+        [700, 844],
+        [775, 844],
+        [850, 640],
+        [900, 640],
+        [901, 740],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const name of ["Theme", "Language", "New from photo", "Export"]) {
+          const control = page.getByRole("button", { name, exact: true });
+          await expect(control).toBeInViewport({ ratio: 1 });
+        }
+      }
+    });
+  });
+}

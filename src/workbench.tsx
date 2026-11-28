@@ -898,7 +898,7 @@ export function Workbench() {
         </a>
         <header className="topbar">
           <div className="brand">
-            <div className="brand-mark">
+            <div className="brand-mark" aria-hidden="true">
               {Array.from({ length: 9 }, (_, i) => (
                 <i key={i} />
               ))}
@@ -935,7 +935,7 @@ export function Workbench() {
             <ImagePlus size={15} />
             <span>{t("New from photo")}</span>
           </Button>
-          <span className="local-label">
+          <span className="local-label" data-status={saveStatus}>
             <span className="status-dot" />
             {t(saveStatus)}
           </span>
@@ -1005,6 +1005,7 @@ export function Workbench() {
             </Button>
             <Button
               variant="default"
+              className="export-command"
               onClick={(event) => openDialog("export", event.currentTarget)}
             >
               <Download size={15} />
@@ -1096,6 +1097,9 @@ export function Workbench() {
                           }
                         />
                       )}
+                      <span className="layer-index" aria-hidden="true">
+                        {String(reverseIndex + 1).padStart(2, "0")}
+                      </span>
                     </div>
                     <div className="layer-info">
                       <strong>{localizedName(l)}</strong>
@@ -1317,7 +1321,12 @@ export function Workbench() {
                       onClick={(e) => openDialog("presets", e.currentTarget, i)}
                     >
                       <PresetPreview index={i} />
-                      <span>{t(presets[i])}</span>
+                      <span className="preset-caption">
+                        <span className="preset-index" aria-hidden="true">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        {t(presets[i])}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -1820,7 +1829,10 @@ export function Workbench() {
         )}
         <footer className="statusbar">
           <span>
-            <span className="status-dot" />
+            <span
+              className="status-dot"
+              data-error={Boolean(geometryResult.error)}
+            />
             {geometryResult.error
               ? t("Adjust settings to preview")
               : t("Live preview")}

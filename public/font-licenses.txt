@@ -1,5 +1,5 @@
-Outfit
-Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+Barlow Condensed Bold
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 Geist Mono
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
