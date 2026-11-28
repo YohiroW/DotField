@@ -272,3 +272,76 @@ test("full-color PNG/JPG/WebP, compositing, reference exclusion and round-trip",
   expect(result.hidden).toBe(0);
   expect(result.migrated).toBe("dots");
 });
+
+test("image replacement fits the current frame unless its dimensions are explicitly requested", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByText("Saved on this device", { exact: true }),
+  ).toBeVisible();
+  const initialFile = page.waitForEvent("filechooser");
+  await page.getByLabel("Add layer", { exact: true }).selectOption("image");
+  await (await initialFile).setFiles("tests/fixtures/v1-contour.png");
+
+  const width = page.getByLabel("Image width", { exact: true });
+  const height = page.getByLabel("Image height", { exact: true });
+  const center = page.getByLabel("Image center X", { exact: true });
+  const rotation = page.getByLabel("Image rotation", { exact: true });
+  for (const [input, value] of [
+    [width, "300"],
+    [height, "300"],
+    [center, "210"],
+    [rotation, "35"],
+  ] as const) {
+    await input.fill(value);
+    await input.blur();
+  }
+  const landscape = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 80;
+    canvas.height = 40;
+    canvas.getContext("2d")!.fillRect(0, 0, 80, 40);
+    return canvas.toDataURL().split(",")[1];
+  });
+  const replacement = {
+    name: "landscape.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(landscape, "base64"),
+  };
+  const replace = page.getByRole("button", {
+    name: "Replace image",
+    exact: true,
+  });
+  const menu = page.getByRole("button", { name: "Replacement sizing" });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const preview = page.locator(".picture-preview img");
+
+  await page.getByLabel("Lock image", { exact: true }).check();
+  await expect(replace).toBeDisabled();
+  await expect(menu).toBeDisabled();
+  await page.getByLabel("Lock image", { exact: true }).uncheck();
+
+  await menu.click();
+  const exactFile = page.waitForEvent("filechooser");
+  await page
+    .getByRole("menuitem", { name: "Keep current width and height" })
+    .click();
+  await (await exactFile).setFiles(replacement);
+  await expect(preview).toHaveAttribute("alt", "landscape.png");
+  await expect(width).toHaveValue("300");
+  await expect(height).toHaveValue("300");
+  await undo.click();
+  await expect(preview).toHaveAttribute("alt", "v1-contour.png");
+
+  const fitFile = page.waitForEvent("filechooser");
+  await replace.click();
+  await (await fitFile).setFiles(replacement);
+  await expect(height).toHaveValue("150");
+  await expect(width).toHaveValue("300");
+  await expect(center).toHaveValue("210");
+  await expect(rotation).toHaveValue("35");
+  await undo.click();
+  await expect(preview).toHaveAttribute("alt", "v1-contour.png");
+  await expect(height).toHaveValue("300");
+});

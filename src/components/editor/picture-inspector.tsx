@@ -1,5 +1,5 @@
 import React from "react";
-import { Upload } from "lucide-react";
+import { ChevronDown, Upload } from "lucide-react";
 import { t } from "@/i18n";
 import {
   fitPicture,
@@ -10,6 +10,13 @@ import {
 import { clamp } from "@/engine";
 import { EditContext, NumericParameter, OptionField } from "./controls";
 import { InspectorSection } from "./navigation";
+import type { ReplacementSizing } from "@/picture-transform";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -26,7 +33,7 @@ export function PictureInspector({
   asset: Asset;
   project: Project;
   change: (patch: Partial<PictureLayer>) => void;
-  replace: () => void;
+  replace: (sizing: ReplacementSizing) => void;
   busy: boolean;
 }) {
   const { begin, end } = React.useContext(EditContext);
@@ -42,15 +49,39 @@ export function PictureInspector({
             height: asset.height,
           })}
         </p>
-        <Button
-          variant="outline"
-          className="mt-3 w-full whitespace-normal"
-          disabled={busy || l.locked}
-          onClick={replace}
-        >
-          <Upload size={14} />
-          {t("Replace image")}
-        </Button>
+        <div className="mt-3 flex">
+          <Button
+            variant="outline"
+            className="flex-1 rounded-r-none"
+            title={t("Fit proportionally in current frame")}
+            disabled={busy || l.locked}
+            onClick={() => replace("fit")}
+          >
+            <Upload size={14} />
+            {t("Replace image")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="rounded-l-none border-l-0"
+                aria-label={t("Replacement sizing")}
+                title={t("Replacement sizing")}
+                disabled={busy || l.locked}
+              >
+                <ChevronDown size={14} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => replace("fit")}>
+                {t("Fit proportionally in current frame")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => replace("keep-dimensions")}>
+                {t("Keep current width and height")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <Label className="check-row">
           <span>{t("Lock image")}</span>
           <Checkbox

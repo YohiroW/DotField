@@ -90,6 +90,7 @@ Image layers preserve the source color and alpha channel. When an unlocked image
 - Press Escape during resizing to cancel that resize.
 - Use the inspector for exact position, dimensions, rotation, opacity, and blending.
 - Use **Reset size** to restore the original aspect ratio and canvas-fit dimensions while keeping position and rotation.
+- **Replace image** fits the replacement proportionally inside the current image frame and preserves its center and rotation. To match the frame dimensions exactly, open the arrow beside the button and choose **Keep current width and height**.
 - Use **Center image**, **Fit canvas**, or **Fill canvas** to adjust placement.
 
 **Lock image** prevents placement edits. **Include in export** controls whether a visible image appears in artwork exports. Both settings remain part of the saved project.

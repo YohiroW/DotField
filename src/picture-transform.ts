@@ -1,5 +1,26 @@
 import type { Asset, PictureLayer } from "./model";
 
+export type ReplacementSizing = "fit" | "keep-dimensions";
+
+export function replacementScale(
+  layer: PictureLayer,
+  previous: Asset,
+  replacement: Asset,
+  sizing: ReplacementSizing,
+): Pick<PictureLayer, "scaleX" | "scaleY"> {
+  // Measure along the rotated layer's own axes, using its displayed dimensions.
+  const widthRatio = (previous.width * layer.scaleX) / replacement.width;
+  const heightRatio = (previous.height * layer.scaleY) / replacement.height;
+  const fit = Math.min(widthRatio, heightRatio);
+  const scaleX = sizing === "fit" ? fit : widthRatio;
+  const scaleY = sizing === "fit" ? fit : heightRatio;
+  if (Math.min(scaleX, scaleY) < 0.0001 || Math.max(scaleX, scaleY) > 10000)
+    throw Error(
+      "Replacement scale is out of range. Resize the frame or choose a different image.",
+    );
+  return { scaleX, scaleY };
+}
+
 export const resizeHandles = [
   { id: "nw", x: -1, y: -1, label: "top left" },
   { id: "n", x: 0, y: -1, label: "top edge" },

@@ -278,6 +278,11 @@ export const zhCN: Record<string, string> = {
   "{width} × {height} px · Original color and alpha":
     "{width} × {height} px · 保留原色和透明度",
   "Replace image": "替换图片",
+  "Replacement sizing": "换图尺寸选项",
+  "Fit proportionally in current frame": "等比适应原框",
+  "Keep current width and height": "沿用原宽高",
+  "Replacement scale is out of range. Resize the frame or choose a different image.":
+    "换图后的缩放比例超出范围。请调整原框尺寸或选择其他图片。",
   "Lock image": "锁定图片",
   "Image placement is locked. Other layers are still editable.":
     "图片位置已锁定，其他图层仍可编辑。",

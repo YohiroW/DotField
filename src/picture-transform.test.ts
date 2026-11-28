@@ -6,7 +6,11 @@ import {
   type Asset,
   type PictureLayer,
 } from "./model";
-import { resizeHandles, resizePicture } from "./picture-transform";
+import {
+  replacementScale,
+  resizeHandles,
+  resizePicture,
+} from "./picture-transform";
 const asset: Asset = {
   id: "p",
   name: "p.png",
@@ -77,5 +81,30 @@ describe("picture resize handles", () => {
     expect(fit.scaleY! / fit.scaleX!).toBe(2);
     expect(asset.width * fit.scaleX!).toBe(1200);
     expect(asset.height * fit.scaleY!).toBe(1200);
+  });
+});
+
+describe("image replacement sizing", () => {
+  const frame = { ...setup(), scaleX: 1.5, scaleY: 3, rotation: 35 };
+
+  it.each([
+    [768, 384, 300, 150],
+    [384, 768, 150, 300],
+    [600, 600, 300, 300],
+  ])(
+    "fits a %i × %i image within the displayed 300 px square",
+    (w, h, width, height) => {
+      const replacement = { ...asset, width: w, height: h };
+      const scale = replacementScale(frame, asset, replacement, "fit");
+      expect(w * scale.scaleX).toBe(width);
+      expect(h * scale.scaleY).toBe(height);
+    },
+  );
+
+  it("refuses a replacement that would create an unsavable transform", () => {
+    const tiny = { ...frame, scaleX: 0.0001, scaleY: 0.0001 };
+    expect(() =>
+      replacementScale(tiny, asset, { ...asset, width: 4000 }, "fit"),
+    ).toThrow("out of range");
   });
 });

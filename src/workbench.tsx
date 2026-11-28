@@ -82,6 +82,8 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { EditorNotice, type Notice } from "@/components/editor/notice";
 import {
+  replacementScale,
+  type ReplacementSizing,
   resizeHandles,
   resizePicture,
   resizeCursor,
@@ -194,7 +196,10 @@ export function Workbench() {
     projectInput = useRef<HTMLInputElement>(null),
     pictureInput = useRef<HTMLInputElement>(null),
     newPhotoInput = useRef<HTMLInputElement>(null),
-    pictureReplace = useRef<string | null>(null);
+    pictureReplace = useRef<{
+      layerId: string;
+      sizing: ReplacementSizing;
+    } | null>(null);
   const begin = () => {
     if (!transaction.current) transaction.current = projectRef.current;
   };
@@ -608,7 +613,8 @@ export function Workbench() {
     }
   }
   const loadPicture = async (file: File) => {
-    const replaceId = pictureReplace.current;
+    const replacement = pictureReplace.current;
+    pictureReplace.current = null;
     setBusy(true);
     try {
       const a = await readPicture(file),
@@ -622,32 +628,28 @@ export function Workbench() {
         throw Error(
           "Project assets exceed 48 MB. Resize the image before importing.",
         );
-      if (!replaceId && p.layers.length >= 8)
+      if (!replacement && p.layers.length >= 8)
         throw Error("A project can contain up to 8 layers.");
-      const target = replaceId
-        ? p.layers.find((l) => l.id === replaceId)
-        : null;
-      if (replaceId && target?.kind !== "image")
-        throw Error("The image layer to replace no longer exists.");
       const l = pictureLayer(a, p);
       apply((next) => {
         next.assets.push(a);
-        if (replaceId) {
-          const old = next.layers.find(
-            (l) => l.id === replaceId,
-          )! as PictureLayer;
+        if (replacement) {
+          const old = next.layers.find((l) => l.id === replacement.layerId);
+          if (old?.kind !== "image")
+            throw Error("The image layer to replace no longer exists.");
           const previous = next.assets.find((a) => a.id === old.assetId)!;
-          // Keep the existing display rectangle and placement on replacement.
-          old.scaleX = (old.scaleX * previous.width) / a.width;
-          old.scaleY = (old.scaleY * previous.height) / a.height;
+          Object.assign(
+            old,
+            replacementScale(old, previous, a, replacement.sizing),
+          );
           old.assetId = a.id;
         } else next.layers.push(l);
       });
-      setSelected(replaceId || l.id);
+      setSelected(replacement?.layerId ?? l.id);
       setFieldId(null);
       revealInspector();
       notify(
-        replaceId
+        replacement
           ? "Replaced image layer · Original color and transparency"
           : "Added image layer · Original color and transparency",
       );
@@ -655,7 +657,6 @@ export function Workbench() {
       reportFailure(errorMessage(e));
     } finally {
       setBusy(false);
-      pictureReplace.current = null;
     }
   };
   const crop = async () => {
@@ -1766,8 +1767,11 @@ export function Workbench() {
                           project={project}
                           change={setPicture}
                           busy={busy}
-                          replace={() => {
-                            pictureReplace.current = activePicture.id;
+                          replace={(sizing) => {
+                            pictureReplace.current = {
+                              layerId: activePicture.id,
+                              sizing,
+                            };
                             pictureInput.current?.click();
                           }}
                         />
