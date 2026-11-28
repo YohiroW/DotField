@@ -294,10 +294,14 @@ test("short viewports keep a usable fit preview clear of the toolbar while adjus
     const nav = page.getByRole("navigation", { name: "Workspace panels" });
     await nav.getByRole("button", { name: "Inspector" }).click();
     await expect(page.getByLabel("Layer name")).toBeVisible();
-    const board = (await page.locator(".artboard").boundingBox())!;
-    const tools = (await page.locator(".canvas-toolbar").boundingBox())!;
-    expect(board.width).toBeGreaterThan(115);
-    expect(board.y + board.height).toBeLessThanOrEqual(tools.y);
+    // The artboard fits the new panel layout on the next ResizeObserver delivery.
+    await expect
+      .poll(async () => {
+        const board = (await page.locator(".artboard").boundingBox())!;
+        const tools = (await page.locator(".canvas-toolbar").boundingBox())!;
+        return board.width > 115 && board.y + board.height <= tools.y;
+      })
+      .toBe(true);
     await nav.getByRole("button", { name: "Artwork" }).click();
   }
 });
@@ -373,4 +377,25 @@ test("visibility controls identify even identically named fields", async ({
       exact: true,
     }),
   ).toBeVisible();
+});
+
+test("compact headers keep import and export fully reachable", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const [width, height] of [
+    [320, 740],
+    [560, 320],
+    [600, 320],
+    [735, 380],
+    [700, 844],
+    [775, 844],
+    [900, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ["New from photo", "Export"]) {
+      const control = page.getByRole("button", { name, exact: true });
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+  }
 });

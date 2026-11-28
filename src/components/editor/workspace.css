@@ -1749,3 +1749,25 @@
     display: none;
   }
 }
+@media (max-width: 900px) {
+  .brand-light {
+    display: none;
+  }
+  .topbar {
+    column-gap: 6px;
+  }
+}
+@media (max-width: 559px), (max-width: 740px) and (min-height: 561px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    row-gap: 4px;
+    column-gap: 4px;
+  }
+  .project-title {
+    min-width: 0;
+  }
+  .header-actions {
+    grid-column: 1 / -1;
+  }
+}
