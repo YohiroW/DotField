@@ -37,7 +37,9 @@ test("layer and field navigation work from the keyboard and expose selection", a
   await page.keyboard.press("End");
   await expect(rows.last()).toBeFocused();
   await expect(rows.last()).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".field-owner")).toContainText("Terracotta / Ripples");
+  await expect(page.locator(".field-owner")).toContainText(
+    "Terracotta / Ripples",
+  );
   await page.keyboard.press("Home");
   await expect(rows.first()).toBeFocused();
   await expect(rows.first()).toHaveAttribute("aria-checked", "true");
@@ -61,7 +63,7 @@ test("canvas settings stay independent and proportions reflect the actual docume
   await page.goto("/");
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   await expect(
-    page.locator(".inspector-scroll section .property-heading").first(),
+    page.locator(".inspector-scroll").getByRole("heading").first(),
   ).toHaveText("Pattern");
   await expect(
     page.getByRole("button", { name: "Image contour", exact: true }),
@@ -421,20 +423,27 @@ test("the field list deletes individual fields, including the last, with undo", 
   const count = await rows.count();
   await cards.nth(1).hover();
   await list
-    .getByRole("button", { name: "Delete field 2, Noise in Terracotta / Ripples" })
+    .getByRole("button", {
+      name: "Delete field 2, Noise in Terracotta / Ripples",
+    })
     .click();
   await expect(rows).toHaveCount(count - 1);
   await expect(selected).toHaveAttribute("data-row-id", id!);
   await cards.first().hover();
   await list
-    .getByRole("button", { name: "Delete field 1, Noise in Terracotta / Ripples" })
+    .getByRole("button", {
+      name: "Delete field 1, Noise in Terracotta / Ripples",
+    })
     .click();
   await expect(
     page.getByRole("heading", { name: "Layer properties" }),
   ).toBeVisible();
   for (let remaining = count - 2; remaining > 0; remaining--) {
     await cards.first().hover();
-    await cards.first().getByRole("button", { name: /^Delete field / }).click();
+    await cards
+      .first()
+      .getByRole("button", { name: /^Delete field / })
+      .click();
   }
   await expect(rows).toHaveCount(0);
   await expect(add).toBeEnabled();
@@ -456,6 +465,8 @@ for (const hasTouch of [false, true]) {
       await page.goto("/");
       for (const [width, height] of [
         [320, 740],
+        [390, 844],
+        [421, 844],
         [560, 320],
         [600, 320],
         [735, 380],
@@ -466,11 +477,55 @@ for (const hasTouch of [false, true]) {
         [901, 740],
       ]) {
         await page.setViewportSize({ width, height });
-        for (const name of ["Theme", "Language", "New from photo", "Export"]) {
+        for (const name of [
+          "Theme",
+          "Language",
+          "New from photo",
+          "Presets",
+          "Export",
+        ]) {
           const control = page.getByRole("button", { name, exact: true });
           await expect(control).toBeInViewport({ ratio: 1 });
+          const unobstructed = await control.evaluate((button) => {
+            const { left, right, top, height } = button.getBoundingClientRect();
+            return [left + 2, right - 2].every((x) =>
+              button.contains(document.elementFromPoint(x, top + height / 2)),
+            );
+          });
+          expect(unobstructed, name + " at " + width + "px").toBe(true);
         }
       }
     });
   });
 }
+
+test("layer names belong to the selection and dot size is independent of the grid", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const inspector = page.getByRole("complementary", {
+    name: "Inspector",
+    exact: true,
+  });
+  const grid = inspector.getByRole("button", { name: "Grid", exact: true });
+  await grid.click();
+  await expect(
+    inspector.getByLabel("Grid spacing", { exact: true }),
+  ).toBeHidden();
+  await expect(
+    inspector.getByLabel("Minimum size", { exact: true }),
+  ).toBeVisible();
+
+  const name = inspector.getByRole("textbox", { name: "Layer name" });
+  await name.fill("Copper dots");
+  await name.blur();
+  await expect(page.locator(".layer-card.selected")).toContainText(
+    "Copper dots",
+  );
+  await page.locator(".field-stack .row-select").first().click();
+  const parent = inspector.getByRole("button", { name: "Back to layer" });
+  await expect(parent).toHaveText("Copper dots");
+  await parent.click();
+  await expect(name).toHaveValue("Copper dots");
+  await expect(name).toBeFocused();
+});

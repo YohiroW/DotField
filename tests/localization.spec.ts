@@ -106,9 +106,9 @@ test("Chinese controls, presets, export and errors are localized at desktop and 
   await page.getByRole("tab", { name: "当前选择", exact: true }).click();
   await page.screenshot({ path: "test-results/localization-zh-desktop.png" });
   await page.getByRole("button", { name: "预设", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "预设" })).toContainText(
-    "星形实验",
-  );
+  await expect(
+    page.getByRole("button", { name: "预览星形实验" }),
+  ).toBeVisible();
   await expect(page.locator(".preset-card")).toHaveCount(7);
   await page.getByRole("button", { name: "关闭对话框" }).click();
   await page.getByRole("button", { name: "导出", exact: true }).click();

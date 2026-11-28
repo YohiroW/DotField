@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { t, useLocale } from "@/i18n";
 import { presets, type Project } from "@/model";
-import { ArrowLeft, ChevronRight, Download, X } from "lucide-react";
+import { ArrowLeft, Download, X } from "lucide-react";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { EditorNotice, type Notice } from "./notice";
@@ -102,16 +102,16 @@ export default function ArtworkDialog({
         </div>
         {modal === "presets" ? (
           <>
-            <p className="modal-description">
-              {t(
-                "Applying a preset replaces this composition. You can undo this change.",
-              )}
-            </p>
             {previewIndex !== null && (
               <>
                 <div className="preset-detail">
                   <PresetPreview index={previewIndex} width={600} />
                 </div>
+                <p className="modal-description">
+                  {t(
+                    "Applying a preset replaces this composition. You can undo this change.",
+                  )}
+                </p>
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" onClick={onClose}>
                     {t("Cancel")}
@@ -129,6 +129,7 @@ export default function ArtworkDialog({
                   size="content"
                   className="preset-card"
                   key={name}
+                  title={t(name)}
                   aria-label={t("Preview {name}", { name: t(name) })}
                   onClick={(event) => {
                     selectedCard.current = event.currentTarget;
@@ -136,11 +137,6 @@ export default function ArtworkDialog({
                   }}
                 >
                   <PresetPreview index={i} />
-                  <div>
-                    <span>{String(i + 1).padStart(2, "0")}</span>
-                    <strong>{t(name)}</strong>
-                    <ChevronRight size={14} aria-hidden="true" />
-                  </div>
                 </Button>
               ))}
             </div>

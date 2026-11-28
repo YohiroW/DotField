@@ -1,3 +1,4 @@
+import { InspectorSection } from "./navigation";
 import { CoordinateParameter } from "./coordinate-parameter";
 import { ControllerInspector } from "./controller-inspector";
 import { useContext } from "react";
@@ -9,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   EditContext,
-  fieldIcons,
   NumericParameter,
   OptionField,
   ToolButton,
@@ -24,14 +24,7 @@ import {
   uid,
   labels,
 } from "@/model";
-import {
-  ArrowDown,
-  ArrowUp,
-  Copy,
-  Crosshair,
-  Shuffle,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Shuffle, Trash2 } from "lucide-react";
 
 export function FieldInspector({
   active,
@@ -60,31 +53,7 @@ export function FieldInspector({
         project={project}
         change={setField}
       />
-      <section>
-        <div className="property-heading">
-          <span>
-            {fieldIcons[activeField.kind]} {t(labels[activeField.kind])}
-          </span>
-          <div className="inline-actions">
-            <ToolButton
-              title={t("Duplicate field")}
-              disabled={active.fields.length >= 8}
-              onClick={() => {
-                const f = { ...activeField, id: uid() };
-                apply((p) => dotLayer(p, active.id).fields.push(f));
-                setFieldId(f.id);
-              }}
-            >
-              <Copy size={14} />
-            </ToolButton>
-            <ToolButton
-              title={t("Delete field")}
-              onClick={() => deleteField(activeField.id)}
-            >
-              <Trash2 size={14} />
-            </ToolButton>
-          </div>
-        </div>
+      <InspectorSection title={t("Field settings")} defaultOpen>
         <OptionField
           label={t("Type")}
           value={activeField.kind}
@@ -158,16 +127,29 @@ export function FieldInspector({
             <ArrowDown size={13} />
             {t("Move down")}
           </Button>
+          <ToolButton
+            title={t("Duplicate field")}
+            disabled={active.fields.length >= 8}
+            onClick={() => {
+              const f = { ...activeField, id: uid() };
+              apply((p) => dotLayer(p, active.id).fields.push(f));
+              setFieldId(f.id);
+            }}
+          >
+            <Copy size={14} />
+          </ToolButton>
+          <ToolButton
+            title={t("Delete field")}
+            onClick={() => deleteField(activeField.id)}
+          >
+            <Trash2 size={14} />
+          </ToolButton>
         </div>
-      </section>
+      </InspectorSection>
       {!(["uniform", "photo", "line"] as FieldKind[]).includes(
         activeField.kind,
       ) && (
-        <section>
-          <div className="property-heading">
-            <span>{t("Distribution")}</span>
-            <Crosshair size={14} />
-          </div>
+        <InspectorSection title={t("Distribution")} defaultOpen>
           <CoordinateParameter
             label={t("Center")}
             value={activeField}
@@ -256,7 +238,7 @@ export function FieldInspector({
               </Button>
             </>
           )}
-        </section>
+        </InspectorSection>
       )}
     </>
   );

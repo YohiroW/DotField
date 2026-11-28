@@ -10,14 +10,7 @@ import { EditContext, NumericParameter, OptionField } from "./controls";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { Asset, Layer, Project } from "@/model";
-import {
-  Grid2X2,
-  Plus,
-  RotateCcw,
-  Shapes,
-  Shuffle,
-  Upload,
-} from "lucide-react";
+import { Plus, RotateCcw, Shuffle, Upload } from "lucide-react";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -47,25 +40,11 @@ export function LayerInspector({
   const { begin, end } = useContext(EditContext);
   return (
     <>
-      <section>
-        <div className="property-heading">
-          <span>{t("Pattern")}</span>
-          <Shapes size={15} />
-        </div>
-        <Input
-          className="layer-name-input"
-          aria-label={t("Layer name")}
-          value={localizedName(active)}
-          maxLength={100}
-          onFocus={begin}
-          onBlur={end}
-          onChange={(e) => setLayer({ name: e.target.value, customName: true })}
-        />
+      <InspectorSection title={t("Pattern")} defaultOpen>
         <ToggleGroup
           type="single"
           aria-label={t("Pattern")}
-          className="grid w-full grid-cols-4 gap-1 border-0 bg-transparent p-0"
-          spacing={1}
+          className="shape-picker"
           value={active.shape}
           onValueChange={(shape) => {
             if (!shape) return;
@@ -90,8 +69,7 @@ export function LayerInspector({
                 key={shape}
                 value={shape}
                 title={name}
-                variant="outline"
-                className="h-[58px] flex-col rounded-md border border-border bg-control px-1 text-xs data-[state=on]:border-primary/65 data-[state=on]:bg-selected data-[state=on]:text-ink-accent"
+                className="flex-col"
               >
                 {shape === "custom" ? (
                   <Upload size={18} />
@@ -104,6 +82,7 @@ export function LayerInspector({
           })}
         </ToggleGroup>
         <InspectorSection
+          nested
           title={t("Pattern library")}
           key={active.shape}
           defaultOpen={active.shape === "custom"}
@@ -172,12 +151,8 @@ export function LayerInspector({
           suffix="°"
           onChange={(v) => setLayer({ rotation: v })}
         />
-      </section>
-      <section>
-        <div className="property-heading">
-          <span>{t("Grid")}</span>
-          <Grid2X2 size={14} />
-        </div>
+      </InspectorSection>
+      <InspectorSection title={t("Grid")} defaultOpen>
         <ToggleGroup
           type="single"
           aria-label={t("Grid")}
@@ -205,6 +180,18 @@ export function LayerInspector({
           suffix="°"
           onChange={(v) => setLayer({ angle: v })}
         />
+        <CoordinateParameter
+          label={t("Position offset")}
+          value={{ x: active.offsetX, y: active.offsetY }}
+          min={-200}
+          max={200}
+          unit="px"
+          onChange={(axis, value) =>
+            setLayer(axis === "x" ? { offsetX: value } : { offsetY: value })
+          }
+        />
+      </InspectorSection>
+      <InspectorSection title={t("Dot size")} defaultOpen>
         <NumericParameter
           label={t("Minimum size")}
           value={active.min}
@@ -229,22 +216,8 @@ export function LayerInspector({
           step={0.05}
           onChange={(v) => setLayer({ gamma: v })}
         />
-        <CoordinateParameter
-          label={t("Position offset")}
-          value={{ x: active.offsetX, y: active.offsetY }}
-          min={-200}
-          max={200}
-          unit="px"
-          onChange={(axis, value) =>
-            setLayer(axis === "x" ? { offsetX: value } : { offsetY: value })
-          }
-        />
-      </section>
-      <section>
-        <div className="property-heading">
-          <span>{t("Appearance")}</span>
-          <span className="small-dot" style={{ background: active.color }} />
-        </div>
+      </InspectorSection>
+      <InspectorSection title={t("Appearance")} defaultOpen>
         <Label className="color-row">
           <span>{t("Layer color")}</span>
           <div>
@@ -278,7 +251,7 @@ export function LayerInspector({
             screen: t("Screen"),
           }}
         />
-      </section>
+      </InspectorSection>
       <InspectorSection
         title={t("Image contour")}
         defaultOpen={!!active.attachment}

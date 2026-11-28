@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EditContext, OptionField } from "./controls";
 import type { Project } from "@/model";
-import { Maximize } from "lucide-react";
+import { InspectorSection } from "./navigation";
 
 export function CanvasInspector({
   project,
@@ -18,11 +18,7 @@ export function CanvasInspector({
   const { begin, end } = useContext(EditContext);
   return (
     <>
-      <section>
-        <div className="property-heading">
-          <span>{t("Canvas")}</span>
-          <Maximize size={14} />
-        </div>
+      <InspectorSection title={t("Canvas size")} defaultOpen>
         <div className="dimension-row">
           {(["width", "height"] as const).map((key, i) => (
             <Label key={key}>
@@ -71,6 +67,8 @@ export function CanvasInspector({
             "1920x1080": t("16:9 Landscape"),
           }}
         />
+      </InspectorSection>
+      <InspectorSection title={t("Background")} defaultOpen>
         <Label className="color-row">
           <span>{t("Background color")}</span>
           <div>
@@ -100,7 +98,7 @@ export function CanvasInspector({
             }
           />
         </Label>
-      </section>
+      </InspectorSection>
     </>
   );
 }

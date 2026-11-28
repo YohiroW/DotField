@@ -1,3 +1,4 @@
+import { InspectorSection } from "./navigation";
 import { CoordinateParameter } from "./coordinate-parameter";
 import { localizedName, t } from "@/i18n";
 import type { Field, PhotoSettings, Project } from "@/model";
@@ -18,8 +19,7 @@ export function ControllerInspector({
     const missing =
       photo.pictureId && !images.some((l) => l.id === photo.pictureId);
     return (
-      <section>
-        <div className="property-heading">{t("Image sampling")}</div>
+      <InspectorSection title={t("Image sampling")} defaultOpen>
         <OptionField
           label={t("Tone source")}
           value={photo.pictureId}
@@ -58,15 +58,14 @@ export function ControllerInspector({
           step={0.05}
           onChange={(contrast) => change({ photo: { ...photo, contrast } })}
         />
-      </section>
+      </InspectorSection>
     );
   }
   if (!field.line || field.kind !== "line") return null;
   const line = field.line;
   const unit = Math.min(project.width, project.height);
   return (
-    <section>
-      <div className="property-heading">{t("Line controller")}</div>
+    <InspectorSection title={t("Line geometry")} defaultOpen>
       <OptionField
         label={t("Control target")}
         value={line.target}
@@ -125,6 +124,6 @@ export function ControllerInspector({
           })
         }
       />
-    </section>
+    </InspectorSection>
   );
 }

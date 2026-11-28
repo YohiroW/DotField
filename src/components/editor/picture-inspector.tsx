@@ -1,6 +1,6 @@
 import React from "react";
-import { Layers, Move, Shapes, Upload } from "lucide-react";
-import { t, localizedName } from "@/i18n";
+import { Upload } from "lucide-react";
+import { t } from "@/i18n";
 import {
   fitPicture,
   type Asset,
@@ -9,6 +9,7 @@ import {
 } from "@/model";
 import { clamp } from "@/engine";
 import { EditContext, NumericParameter, OptionField } from "./controls";
+import { InspectorSection } from "./navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -31,20 +32,7 @@ export function PictureInspector({
   const { begin, end } = React.useContext(EditContext);
   return (
     <>
-      <section>
-        <div className="property-heading">
-          <span>{t("Image")}</span>
-          <Shapes size={15} />
-        </div>
-        <Input
-          className="layer-name-input"
-          aria-label={t("Layer name")}
-          value={localizedName(l)}
-          maxLength={100}
-          onFocus={begin}
-          onBlur={end}
-          onChange={(e) => change({ name: e.target.value, customName: true })}
-        />
+      <InspectorSection title={t("Image")} defaultOpen>
         <div className="picture-preview checker">
           <img src={asset.data} alt={asset.name} />
         </div>
@@ -77,12 +65,8 @@ export function PictureInspector({
             ? t("Image placement is locked. Other layers are still editable.")
             : t("Drag the selected image or enter an exact position.")}
         </p>
-      </section>
-      <section>
-        <div className="property-heading">
-          <span>{t("Transform")}</span>
-          <Move size={14} />
-        </div>
+      </InspectorSection>
+      <InspectorSection title={t("Transform")} defaultOpen>
         <fieldset className="jitter-controls" disabled={l.locked}>
           <div className="dimension-row">
             {(["x", "y"] as const).map((key) => (
@@ -217,12 +201,8 @@ export function PictureInspector({
             </Button>
           </div>
         </fieldset>
-      </section>
-      <section>
-        <div className="property-heading">
-          <span>{t("Appearance and export")}</span>
-          <Layers size={14} />
-        </div>
+      </InspectorSection>
+      <InspectorSection title={t("Appearance and export")} defaultOpen>
         <NumericParameter
           label={t("Image opacity")}
           percent
@@ -262,7 +242,7 @@ export function PictureInspector({
                 "Shown only in the workspace. Excluded from PNG and SVG exports, but kept in the project.",
               )}
         </p>
-      </section>
+      </InspectorSection>
     </>
   );
 }

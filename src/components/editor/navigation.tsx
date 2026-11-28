@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronDown,
+  ChevronRight,
   FilePlus2,
   FolderOpen,
   Languages,
@@ -26,26 +27,28 @@ export function InspectorSection({
   title,
   children,
   defaultOpen = false,
+  nested = false,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  nested?: boolean;
 }) {
+  const Heading = nested ? "h4" : "h3";
   return (
-    <Collapsible defaultOpen={defaultOpen} className="inspector-section">
-      <CollapsibleTrigger asChild>
-        <Button
-          variant="ghost"
-          className="group w-full justify-between whitespace-normal px-[18px] py-4 text-xs"
-        >
-          {title}
-          <ChevronDown
-            size={14}
-            className="transition-transform group-data-[state=open]:rotate-180"
-          />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="px-[18px] pb-[18px]">
+    <Collapsible
+      defaultOpen={defaultOpen}
+      className={nested ? "inspector-subsection" : "inspector-section"}
+    >
+      <Heading>
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" className="section-disclosure">
+            <ChevronRight size={13} aria-hidden="true" />
+            {title}
+          </Button>
+        </CollapsibleTrigger>
+      </Heading>
+      <CollapsibleContent className="section-content">
         {children}
       </CollapsibleContent>
     </Collapsible>

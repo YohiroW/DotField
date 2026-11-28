@@ -1,6 +1,6 @@
 import { SourceComparison } from "@/components/editor/source-comparison";
 import { ArtboardRulers } from "@/components/editor/artboard-rulers";
-import { Columns2, ScanLine, PenLine } from "lucide-react";
+import { Columns2, PenLine } from "lucide-react";
 import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
 import { LineController } from "@/components/editor/line-controller";
 import { RowDeleteReveal } from "@/components/editor/row-delete-reveal";
@@ -19,7 +19,9 @@ import {
 import React, { useState, useRef, useEffect, useCallback } from "react";
 
 import {
-  ArrowLeft,
+  ChevronLeft,
+  Image as ImageIcon,
+  Pencil,
   PanelLeft,
   PanelRight,
   ArrowDown,
@@ -163,6 +165,7 @@ export function Workbench() {
     [notice, setNotice] = useState<Notice | null>(null),
     [modal, setModal] = useState<"presets" | "export" | null>(null),
     [busy, setBusy] = useState(false);
+  const layerNameInput = useRef<HTMLInputElement>(null);
   const dialogOpener = useRef<HTMLButtonElement | null>(null);
   const openDialog = (
     which: "presets" | "export",
@@ -909,53 +912,93 @@ export function Workbench() {
           {t("Skip to artwork")}
         </a>
         <header className="topbar">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
-              {Array.from({ length: 9 }, (_, i) => (
-                <i key={i} />
-              ))}
+          <div className="document-tools">
+            <div className="brand">
+              <div className="brand-mark" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <i key={i} />
+                ))}
+              </div>
+              <span>
+                Halftone<span className="brand-light"> Studio</span>
+              </span>
             </div>
-            <span>
-              Halftone<span className="brand-light"> Studio</span>
-            </span>
-          </div>
 
-          <div className="project-title">
-            <Input
-              aria-label={t("Project name")}
-              value={localizedName(project)}
-              onFocus={begin}
-              onBlur={end}
-              maxLength={100}
-              onChange={(e) =>
-                apply((p) => {
-                  p.name = e.target.value;
-                  p.customName = true;
-                })
-              }
+            <div className="project-title">
+              <Input
+                aria-label={t("Project name")}
+                value={localizedName(project)}
+                onFocus={begin}
+                onBlur={end}
+                maxLength={100}
+                onChange={(e) =>
+                  apply((p) => {
+                    p.name = e.target.value;
+                    p.customName = true;
+                  })
+                }
+              />
+              <span className="local-label" data-status={saveStatus}>
+                <span className="status-dot" />
+                {t(saveStatus)}
+              </span>
+            </div>
+            <FileMenu
+              onNew={() => {
+                const p = blank();
+                replace(p);
+                setSelected(p.layers[0].id);
+                setFieldId(null);
+              }}
+              onOpen={() => projectInput.current?.click()}
+              onSave={saveFile}
             />
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="new-photo-button"
-            title={t("New from photo")}
-            aria-label={t("New from photo")}
-            disabled={busy || !ready}
-            onClick={() => newPhotoInput.current?.click()}
-          >
-            <ImagePlus size={15} />
-            <span>{t("New from photo")}</span>
-          </Button>
-          <span className="local-label" data-status={saveStatus}>
-            <span className="status-dot" />
-            {t(saveStatus)}
-          </span>
+          <div className="header-actions">
+            <div className="history-tools">
+              <ToolButton
+                title={t("Undo")}
+                onClick={undo}
+                disabled={!undoStack.current.length}
+              >
+                <Undo2 size={17} />
+              </ToolButton>
+              <ToolButton
+                title={t("Redo")}
+                onClick={redo}
+                disabled={!redoStack.current.length}
+              >
+                <Redo2 size={17} />
+              </ToolButton>
+            </div>
+            <div className="creation-tools">
+              <Button
+                variant="ghost"
+                className="new-photo-button"
+                title={t("New from photo")}
+                aria-label={t("New from photo")}
+                disabled={busy || !ready}
+                onClick={() => newPhotoInput.current?.click()}
+              >
+                <ImagePlus size={15} />
+                <span className="full-label">{t("New from photo")}</span>
+                <span className="short-label" aria-hidden="true">
+                  {t("Photo")}
+                </span>
+              </Button>
+              <Button
+                variant="ghost"
+                className="preset-command"
+                onClick={(event) => openDialog("presets", event.currentTarget)}
+              >
+                <Grid2X2 size={15} />
+                {t("Presets")}
+              </Button>
+            </div>
+          </div>
           <div className="toolbar-preferences">
             <ThemeMenu />
             <LanguageMenu />
-          </div>
-          <div className="header-actions">
             <Button
               variant="ghost"
               size="icon"
@@ -980,50 +1023,15 @@ export function Workbench() {
             >
               <PanelRight size={18} />
             </Button>
-            <FileMenu
-              onNew={() => {
-                const p = blank();
-                replace(p);
-                setSelected(p.layers[0].id);
-                setFieldId(null);
-              }}
-              onOpen={() => projectInput.current?.click()}
-              onSave={saveFile}
-            />
-            <Separator
-              orientation="vertical"
-              className="mx-1 data-[orientation=vertical]:h-[18px]"
-            />
-            <ToolButton
-              title={t("Undo")}
-              onClick={undo}
-              disabled={!undoStack.current.length}
-            >
-              <Undo2 size={17} />
-            </ToolButton>
-            <ToolButton
-              title={t("Redo")}
-              onClick={redo}
-              disabled={!redoStack.current.length}
-            >
-              <Redo2 size={17} />
-            </ToolButton>
-            <Button
-              variant="outline"
-              onClick={(event) => openDialog("presets", event.currentTarget)}
-            >
-              <Grid2X2 size={15} />
-              {t("Presets")}
-            </Button>
-            <Button
-              variant="default"
-              className="export-command"
-              onClick={(event) => openDialog("export", event.currentTarget)}
-            >
-              <Download size={15} />
-              {t("Export")}
-            </Button>
           </div>
+          <Button
+            variant="default"
+            className="export-command"
+            onClick={(event) => openDialog("export", event.currentTarget)}
+          >
+            <Download size={15} />
+            {t("Export")}
+          </Button>
         </header>
         <div
           className={`main-layout ${showLayers ? "with-layers" : ""} ${showInspector ? "with-inspector" : ""}`}
@@ -1119,9 +1127,7 @@ export function Workbench() {
                             }
                           />
                         )}
-                        <span className="layer-index" aria-hidden="true">
-                          {String(reverseIndex + 1).padStart(2, "0")}
-                        </span>
+
                       </div>
                       <div className="layer-info">
                         <strong>{localizedName(l)}</strong>
@@ -1334,14 +1340,8 @@ export function Workbench() {
                 transform: "translate(" + pan.x + "px," + pan.y + "px)",
               }}
             >
-              <div className="artboard-meta" style={{ width: displayWidth }}>
-                <span className="artboard-name">
-                  <ScanLine size={14} />
-                  {localizedName(project) || t("Untitled")}
-                </span>
-                <span>
-                  {project.width} × {project.height} px
-                </span>
+              <div className="artboard-meta">
+                {project.width} × {project.height} px
               </div>
               <div
                 ref={stage}
@@ -1619,28 +1619,59 @@ export function Workbench() {
                 <TabsTrigger value="selection">{t("Selection")}</TabsTrigger>
                 <TabsTrigger value="canvas">{t("Canvas")}</TabsTrigger>
               </TabsList>
-              {inspectorTab === "selection" && (
+              {inspectorTab === "selection" && current && (
                 <div className="inspector-title">
-                  {activeField && (
-                    <ToolButton
-                      title={t("Back to layer")}
-                      onClick={() => setFieldId(null)}
-                    >
-                      <ArrowLeft size={16} />
-                    </ToolButton>
-                  )}
                   <div className="inspector-context">
-                    <h2>
-                      {activePicture
-                        ? t("Image properties")
-                        : activeField
-                          ? t("Field properties")
-                          : t("Layer properties")}
+                    <h2 className="sr-only">
+                      {t(
+                        activePicture
+                          ? "Image properties"
+                          : activeField
+                            ? "Field properties"
+                            : "Layer properties",
+                      )}
                     </h2>
-                    <p>
-                      {current ? localizedName(current) : t("No selection")}
-                      {activeField && <> / {t(labels[activeField.kind])}</>}
-                    </p>
+                    {activeField ? (
+                      <>
+                        <Button
+                          className="parent-layer"
+                          variant="ghost"
+                          size="content"
+                          aria-label={t("Back to layer")}
+                          title={localizedName(current)}
+                          onClick={() => {
+                            setFieldId(null);
+                            requestAnimationFrame(() => layerNameInput.current?.focus());
+                          }}
+                        >
+                          <ChevronLeft size={14} />
+                          <span>{localizedName(current)}</span>
+                        </Button>
+                        <div className="selection-name">
+                          {fieldIcons[activeField.kind]}
+                          <strong>{t(labels[activeField.kind])}</strong>
+                        </div>
+                      </>
+                    ) : (
+                      <label className="selection-name editable-name">
+                        {activePicture ? <ImageIcon size={17} /> : <Layers size={17} />}
+                        <Input
+                          ref={layerNameInput}
+                          aria-label={t("Layer name")}
+                          title={localizedName(current)}
+                          value={localizedName(current)}
+                          maxLength={100}
+                          onFocus={begin}
+                          onBlur={end}
+                          onChange={(e) => {
+                            const patch = { name: e.target.value, customName: true };
+                            if (activePicture) setPicture(patch);
+                            else setLayer(patch);
+                          }}
+                        />
+                        <Pencil size={13} aria-hidden="true" />
+                      </label>
+                    )}
                   </div>
                 </div>
               )}
@@ -1653,10 +1684,10 @@ export function Workbench() {
                   <>
                     {activePicture && pictureAsset ? (
                       <>
-                        <section>
+                        <section className="picture-actions">
                           <Button
-                            variant="default"
-                            className="mt-3 w-full whitespace-normal"
+                            variant="outline"
+                            className="w-full whitespace-normal"
                             disabled={project.layers.length >= 8}
                             onClick={() => {
                               const dots = layer();
@@ -1693,8 +1724,6 @@ export function Workbench() {
                             <Sparkles size={15} />
                             {t("Create contour layer")}
                           </Button>
-                        </section>
-                        <section className="photo-action">
                           <Button
                             variant="outline"
                             className="w-full"
