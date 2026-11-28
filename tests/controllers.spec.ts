@@ -116,6 +116,18 @@ test("photo tone inverts a grayscale ramp in both exports and survives autosave"
     buffer: Buffer.from(ramp, "base64"),
   });
   await page.getByRole("button", { name: "Create photo halftone" }).click();
+  const sourceRow = page
+    .locator(".layer-card")
+    .filter({
+      has: page.getByRole("radio", {
+        name: "Select layer ramp.png",
+        exact: true,
+      }),
+    });
+  await expect(sourceRow).toContainText("Hidden · Excluded from export");
+  await sourceRow.getByRole("button", { name: /Show layer/ }).click();
+  await expect(sourceRow).toContainText("Include in export");
+  await sourceRow.getByRole("button", { name: /Hide layer/ }).click();
   await expect(page.getByLabel("Tone source", { exact: true })).toContainText(
     "ramp.png",
   );

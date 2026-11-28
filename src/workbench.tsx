@@ -1040,9 +1040,11 @@ export function Workbench() {
                           ? t("Image") +
                             " · " +
                             (l.locked ? t("Locked") + " · " : "") +
-                            (l.exportEnabled
-                              ? t("Include in export")
-                              : t("Preview only"))
+                            (!l.visible
+                              ? t("Hidden · Excluded from export")
+                              : l.exportEnabled
+                                ? t("Include in export")
+                                : t("Preview only"))
                           : t(
                               l.fields.length === 1
                                 ? "{count} field · {grid}"
