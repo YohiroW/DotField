@@ -198,3 +198,30 @@ test("imports the legacy fixture and matches its pre-refactor PNG", async ({
   );
   expect(mean).toBeLessThan(0.25);
 });
+
+test("the arrow edits line handles without redrawing the line on background drags", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const pen = page.getByRole("button", { name: "Draw line controller" });
+  const arrow = page.getByRole("button", {
+    name: "Select or move field center",
+  });
+  await pen.click();
+  await expect(arrow).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Escape");
+  await expect(arrow).toHaveAttribute("aria-pressed", "true");
+  await pen.click();
+  await arrow.click();
+  await expect(pen).toHaveAttribute("aria-pressed", "false");
+  const r = (await page.locator(".artboard").boundingBox())!;
+  const x = page.getByLabel("Start X", { exact: true });
+  const initial = await x.inputValue();
+  await page.mouse.move(r.x + 0.1 * r.width, r.y + 0.1 * r.height);
+  await page.mouse.down();
+  await page.mouse.move(r.x + 0.8 * r.width, r.y + 0.7 * r.height, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await expect(x).toHaveValue(initial);
+});

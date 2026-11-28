@@ -152,7 +152,7 @@ export function Workbench() {
   const [zoom, setZoom] = useState(1),
     [pan, setPan] = useState({ x: 0, y: 0 }),
     [viewport, setViewport] = useState({ width: 800, height: 800 }),
-    [tool, setTool] = useState<"select" | "pan">("select");
+    [tool, setTool] = useState<"select" | "pan" | "line">("select");
   const [compareField, setCompareField] = useState<string | null>(null);
   const [pngScale, setPngScale] = useState(1),
     [historyVersion, setHistoryVersion] = useState(0),
@@ -260,6 +260,9 @@ export function Workbench() {
       );
   };
   const activeField = active?.fields.find((f) => f.id === fieldId);
+  useEffect(() => {
+    if (tool === "line" && activeField?.kind !== "line") setTool("select");
+  }, [tool, activeField?.kind]);
   const photoField = activeField
     ? activeField.kind === "photo"
       ? activeField
@@ -361,9 +364,13 @@ export function Workbench() {
   }, []);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (modal) return;
+      if (modal || e.defaultPrevented) return;
       const target = e.target as HTMLElement;
       if (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+      if (e.key === "Escape" && tool === "line") {
+        setTool("select");
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         e.shiftKey ? redo() : undo();
@@ -371,7 +378,7 @@ export function Workbench() {
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [historyVersion, modal]);
+  }, [historyVersion, modal, tool]);
   const geometryResult = useArtworkGeometry(project);
   const count = geometryResult.geometry.reduce(
     (n, g) => n + g.points.length,
@@ -471,6 +478,7 @@ export function Workbench() {
   const addField = (kind: FieldKind) => {
     if (!active || active.fields.length >= 8) return;
     const f = field(kind);
+    if (kind === "line") setTool("line");
     if (f.photo)
       f.photo.pictureId =
         project.layers.find((l) => l.kind === "image")?.id ?? "";
@@ -1340,10 +1348,11 @@ export function Workbench() {
                   </div>
                 )}
                 {activeField?.kind === "line" &&
-                  tool === "select" &&
+                  tool !== "pan" &&
                   !comparing && (
                     <LineController
                       key={activeField.id}
+                      drawing={tool === "line"}
                       field={activeField}
                       width={project.width}
                       height={project.height}
@@ -1434,13 +1443,13 @@ export function Workbench() {
               {!compact && (
                 <ToolButton
                   title={t("Draw line controller")}
-                  pressed={tool === "select" && activeField?.kind === "line"}
+                  pressed={tool === "line" && activeField?.kind === "line"}
                   disabled={
                     !active ||
                     (active.fields.length >= 8 && activeField?.kind !== "line")
                   }
                   onClick={() => {
-                    setTool("select");
+                    setTool("line");
                     if (activeField?.kind !== "line") addField("line");
                     else revealInspector();
                   }}

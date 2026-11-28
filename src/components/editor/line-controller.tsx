@@ -8,6 +8,7 @@ type Point = { x: number; y: number };
 
 export function LineController({
   field,
+  drawing,
   width,
   height,
   displayScale,
@@ -17,6 +18,7 @@ export function LineController({
   cancel,
 }: {
   field: Field;
+  drawing: boolean;
   width: number;
   height: number;
   displayScale: number;
@@ -54,9 +56,10 @@ export function LineController({
   }
   function down(e: PointerEvent<SVGSVGElement>) {
     if (e.button !== 0 || drag.current) return;
+    const part = ((e.target as SVGElement).dataset.part as Part) || "draw";
+    if (part === "draw" && !drawing) return;
     e.stopPropagation();
     e.preventDefault();
-    const part = ((e.target as SVGElement).dataset.part as Part) || "draw";
     drag.current = { part, field, origin: position(e), pointerId: e.pointerId };
     e.currentTarget.focus();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -144,6 +147,7 @@ export function LineController({
   return (
     <svg
       className="line-controller"
+      style={{ cursor: drawing ? "crosshair" : "default" }}
       tabIndex={-1}
       aria-label={t("Line controller")}
       viewBox={`0 0 ${width} ${height}`}
