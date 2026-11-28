@@ -1,3 +1,4 @@
+import { CoordinateParameter } from "./coordinate-parameter";
 import { localizedName, t } from "@/i18n";
 import type { Field, PhotoSettings, Project } from "@/model";
 import { NumericParameter, OptionField } from "./controls";
@@ -97,44 +98,33 @@ export function ControllerInspector({
           "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.",
         )}
       </p>
-      <div className="line-coordinates">
-        <NumericParameter
-          label={t("Start X")}
-          value={field.x * project.width}
-          min={0}
-          max={project.width}
-          suffix="px"
-          onChange={(x) => change({ x: x / project.width })}
-        />
-        <NumericParameter
-          label={t("Start Y")}
-          value={field.y * project.height}
-          min={0}
-          max={project.height}
-          suffix="px"
-          onChange={(y) => change({ y: y / project.height })}
-        />
-        <NumericParameter
-          label={t("End X")}
-          value={line.endX * project.width}
-          min={0}
-          max={project.width}
-          suffix="px"
-          onChange={(x) =>
-            change({ line: { ...line, endX: x / project.width } })
-          }
-        />
-        <NumericParameter
-          label={t("End Y")}
-          value={line.endY * project.height}
-          min={0}
-          max={project.height}
-          suffix="px"
-          onChange={(y) =>
-            change({ line: { ...line, endY: y / project.height } })
-          }
-        />
-      </div>
+      <CoordinateParameter
+        label={t("Start")}
+        value={{ x: field.x * project.width, y: field.y * project.height }}
+        min={0}
+        max={{ x: project.width, y: project.height }}
+        unit="px"
+        onChange={(axis, value) =>
+          change({
+            [axis]: value / (axis === "x" ? project.width : project.height),
+          })
+        }
+      />
+      <CoordinateParameter
+        label={t("End")}
+        value={{ x: line.endX * project.width, y: line.endY * project.height }}
+        min={0}
+        max={{ x: project.width, y: project.height }}
+        unit="px"
+        onChange={(axis, value) =>
+          change({
+            line:
+              axis === "x"
+                ? { ...line, endX: value / project.width }
+                : { ...line, endY: value / project.height },
+          })
+        }
+      />
     </section>
   );
 }

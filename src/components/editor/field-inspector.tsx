@@ -1,3 +1,4 @@
+import { CoordinateParameter } from "./coordinate-parameter";
 import { ControllerInspector } from "./controller-inspector";
 import { useContext } from "react";
 import { t } from "@/i18n";
@@ -171,21 +172,13 @@ export function FieldInspector({
             <span>{t("Distribution")}</span>
             <Crosshair size={14} />
           </div>
-          <NumericParameter
-            label={t("Center X")}
-            value={activeField.x}
+          <CoordinateParameter
+            label={t("Center")}
+            value={activeField}
             min={0}
             max={1}
             step={0.01}
-            onChange={(v) => setField({ x: v })}
-          />
-          <NumericParameter
-            label={t("Center Y")}
-            value={activeField.y}
-            min={0}
-            max={1}
-            step={0.01}
-            onChange={(v) => setField({ y: v })}
+            onChange={(axis, value) => setField({ [axis]: value })}
           />
           <NumericParameter
             label={t("Scale")}

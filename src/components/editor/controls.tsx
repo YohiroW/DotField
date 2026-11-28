@@ -54,6 +54,64 @@ export const EditContext = React.createContext({
   begin: () => {},
   end: () => {},
 });
+export function ParameterInput({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step,
+  disabled,
+  onChange,
+}: {
+  id?: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+}) {
+  const { begin, end } = React.useContext(EditContext);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <Input
+      id={id}
+      disabled={disabled}
+      aria-label={label}
+      type="number"
+      value={draft ?? +value.toFixed(3)}
+      min={min}
+      max={max}
+      step={step}
+      onFocus={begin}
+      onBlur={() => {
+        if (
+          draft !== null &&
+          draft.trim() !== "" &&
+          Number.isFinite(Number(draft))
+        ) {
+          onChange(clamp(Number(draft), min, max));
+        }
+        setDraft(null);
+        end();
+      }}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        if (
+          e.target.value !== "" &&
+          Number.isFinite(e.target.valueAsNumber) &&
+          e.target.valueAsNumber >= min &&
+          e.target.valueAsNumber <= max
+        )
+          onChange(e.target.valueAsNumber);
+      }}
+    />
+  );
+}
+
 export function NumericParameter({
   label,
   value: rawValue,
@@ -83,46 +141,20 @@ export function NumericParameter({
     step = rawStep * multiplier;
   const onChange = (n: number) => change(n / multiplier);
   const inputId = React.useId();
-  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="range-control">
       <div className="control-heading">
         <Label htmlFor={inputId}>{label}</Label>
         <div className="number-wrap">
-          <Input
+          <ParameterInput
             id={inputId}
-            disabled={disabled}
-            aria-label={label}
-            type="number"
-            value={draft ?? +value.toFixed(3)}
+            label={label}
+            value={value}
             min={min}
             max={max}
             step={step}
-            onFocus={() => {
-              begin();
-              setDraft(String(+value.toFixed(3)));
-            }}
-            onBlur={() => {
-              if (
-                draft !== null &&
-                draft.trim() !== "" &&
-                Number.isFinite(Number(draft))
-              ) {
-                onChange(clamp(Number(draft), min, max));
-              }
-              setDraft(null);
-              end();
-            }}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (
-                e.target.value !== "" &&
-                Number.isFinite(e.target.valueAsNumber) &&
-                e.target.valueAsNumber >= min &&
-                e.target.valueAsNumber <= max
-              )
-                onChange(e.target.valueAsNumber);
-            }}
+            disabled={disabled}
+            onChange={onChange}
           />
           <span>{percent ? "%" : suffix}</span>
         </div>

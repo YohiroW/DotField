@@ -1,3 +1,4 @@
+import { CoordinateParameter } from "./coordinate-parameter";
 import { useContext } from "react";
 import { t, localizedName } from "@/i18n";
 import { clamp } from "@/engine";
@@ -228,24 +229,16 @@ export function LayerInspector({
           step={0.05}
           onChange={(v) => setLayer({ gamma: v })}
         />
-        <InspectorSection title={t("Position offset")}>
-          <NumericParameter
-            label={t("Horizontal offset")}
-            value={active.offsetX}
-            min={-200}
-            max={200}
-            suffix="px"
-            onChange={(v) => setLayer({ offsetX: v })}
-          />
-          <NumericParameter
-            label={t("Vertical offset")}
-            value={active.offsetY}
-            min={-200}
-            max={200}
-            suffix="px"
-            onChange={(v) => setLayer({ offsetY: v })}
-          />
-        </InspectorSection>
+        <CoordinateParameter
+          label={t("Position offset")}
+          value={{ x: active.offsetX, y: active.offsetY }}
+          min={-200}
+          max={200}
+          unit="px"
+          onChange={(axis, value) =>
+            setLayer(axis === "x" ? { offsetX: value } : { offsetY: value })
+          }
+        />
       </section>
       <section>
         <div className="property-heading">
@@ -352,28 +345,24 @@ export function LayerInspector({
                 </NativeSelectOption>
               </NativeSelect>
             </Label>
-            {(["offsetX", "offsetY"] as const).map((axis) => (
-              <NumericParameter
-                key={axis}
-                label={
-                  axis === "offsetX"
-                    ? t("Contour offset X")
-                    : t("Contour offset Y")
-                }
-                value={active.attachment![axis] ?? 0}
-                min={-4096}
-                max={4096}
-                suffix="px"
-                onChange={(v) =>
-                  setLayer({
-                    attachment: {
-                      ...active.attachment!,
-                      [axis]: v,
-                    },
-                  })
-                }
-              />
-            ))}
+            <CoordinateParameter
+              label={t("Contour offset")}
+              value={{
+                x: active.attachment.offsetX ?? 0,
+                y: active.attachment.offsetY ?? 0,
+              }}
+              min={-4096}
+              max={4096}
+              unit="px"
+              onChange={(axis, value) =>
+                setLayer({
+                  attachment: {
+                    ...active.attachment!,
+                    [axis === "x" ? "offsetX" : "offsetY"]: value,
+                  },
+                })
+              }
+            />
             <Button
               variant="outline"
               className="mt-3 w-full whitespace-normal"

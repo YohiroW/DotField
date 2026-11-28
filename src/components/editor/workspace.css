@@ -671,6 +671,85 @@
 .range-control {
   margin-top: 14px;
 }
+.coordinate-row {
+  container: coordinate / inline-size;
+  margin-top: 12px;
+}
+.coordinate-row + .coordinate-row {
+  margin-top: 6px;
+}
+.coordinate-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.coordinate-values {
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 4px;
+}
+.coordinate-values:not(:has(.coordinate-unit)) {
+  grid-template-columns: minmax(0, 0.5fr) repeat(2, minmax(0, 1fr));
+}
+.coordinate-field {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--control);
+}
+.coordinate-handle {
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+  border-inline-end: 1px solid var(--border);
+  color: var(--ink-accent);
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.coordinate-handle:hover,
+.coordinate-handle:active {
+  background: var(--selected);
+}
+.coordinate-field input {
+  flex: 1;
+  width: 0;
+  height: 30px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  font: 12px var(--font-mono);
+  text-align: right;
+}
+.coordinate-unit {
+  color: var(--subtle-ink);
+  font-size: 11px;
+}
+@container coordinate (max-width: 250px) {
+  .coordinate-values,
+  .coordinate-values:not(:has(.coordinate-unit)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coordinate-name {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .coordinate-unit {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .coordinate-handle {
+    padding-inline: 4px;
+  }
+  .coordinate-field input {
+    padding-inline: 2px;
+  }
+}
 .control-heading {
   display: flex;
   align-items: center;
@@ -1687,16 +1766,19 @@
   border-color: transparent;
 }
 .number-wrap:focus-within,
+.coordinate-field:focus-within,
 .dimension-row label:focus-within {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 .number-wrap input,
+.coordinate-field input,
 .dimension-row input,
 .project-title input {
   box-shadow: none;
 }
 .number-wrap input:focus-visible,
+.coordinate-field input:focus-visible,
 .dimension-row input:focus-visible {
   outline: none;
 }

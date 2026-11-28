@@ -236,6 +236,36 @@ test("the arrow edits line handles without redrawing the line on background drag
   await expect(x).toHaveValue(initial);
 });
 
+test("axis scrubbing preserves the other coordinate and undoes separately from typing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Draw line controller" }).click();
+  const x = page.getByRole("spinbutton", { name: "End X", exact: true });
+  const y = page.getByRole("spinbutton", { name: "End Y", exact: true });
+  const initialX = await x.inputValue();
+  const initialY = await y.inputValue();
+  await x.fill("514.775");
+  const handle = page
+    .getByRole("group", { name: "End (px)", exact: true })
+    .getByText("X", { exact: true });
+  await handle.scrollIntoViewIfNeeded();
+  const bounds = (await handle.boundingBox())!;
+  const start = bounds.x + bounds.width / 2;
+  const top = bounds.y + bounds.height / 2;
+  await page.mouse.move(start, top);
+  await page.mouse.down();
+  await page.mouse.move(start + 28, top + 15, { steps: 8 });
+  await page.mouse.up();
+  await expect(x).toHaveValue("542.775");
+  await expect(y).toHaveValue(initialY);
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect(x).toHaveValue("514.775");
+  await undo.click();
+  await expect(x).toHaveValue(initialX);
+});
+
 test("mobile line editing exposes drawing and the radius without scrolling", async ({
   page,
 }) => {
