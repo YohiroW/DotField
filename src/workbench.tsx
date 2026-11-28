@@ -288,11 +288,10 @@ export function Workbench() {
   useEffect(() => {
     if (tool === "line" && activeField?.kind !== "line") setTool("select");
   }, [tool, activeField?.kind]);
-  const photoField = activeField
-    ? activeField.kind === "photo"
+  const photoField =
+    activeField?.kind === "photo"
       ? activeField
-      : undefined
-    : active?.fields.find((f) => f.kind === "photo" && f.enabled);
+      : active?.fields.find((f) => f.kind === "photo" && f.enabled);
   const compareSource = project.layers.find(
     (l): l is PictureLayer =>
       l.kind === "image" && l.id === photoField?.photo?.pictureId,
@@ -1375,29 +1374,27 @@ export function Workbench() {
                     </div>
                   </div>
                 )}
-                {activeField?.kind === "line" &&
-                  tool !== "pan" &&
-                  !comparing && (
-                    <LineController
-                      key={activeField.id}
-                      drawing={tool === "line"}
-                      field={activeField}
-                      width={project.width}
-                      height={project.height}
-                      displayScale={displayScale}
-                      change={setField}
-                      begin={begin}
-                      end={end}
-                      cancel={() => {
-                        const previous = transaction.current;
-                        transaction.current = null;
-                        if (previous) {
-                          projectRef.current = previous;
-                          setProject(previous);
-                        }
-                      }}
-                    />
-                  )}
+                {activeField?.kind === "line" && tool !== "pan" && (
+                  <LineController
+                    key={activeField.id}
+                    drawing={tool === "line"}
+                    field={activeField}
+                    width={project.width}
+                    height={project.height}
+                    displayScale={displayScale}
+                    change={setField}
+                    begin={begin}
+                    end={end}
+                    cancel={() => {
+                      const previous = transaction.current;
+                      transaction.current = null;
+                      if (previous) {
+                        projectRef.current = previous;
+                        setProject(previous);
+                      }
+                    }}
+                  />
+                )}
                 {activeField &&
                   ["radial", "rings"].includes(activeField.kind) &&
                   tool === "select" && (

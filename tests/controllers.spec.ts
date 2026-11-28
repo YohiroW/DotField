@@ -116,14 +116,12 @@ test("photo tone inverts a grayscale ramp in both exports and survives autosave"
     buffer: Buffer.from(ramp, "base64"),
   });
   await page.getByRole("button", { name: "Create photo halftone" }).click();
-  const sourceRow = page
-    .locator(".layer-card")
-    .filter({
-      has: page.getByRole("radio", {
-        name: "Select layer ramp.png",
-        exact: true,
-      }),
-    });
+  const sourceRow = page.locator(".layer-card").filter({
+    has: page.getByRole("radio", {
+      name: "Select layer ramp.png",
+      exact: true,
+    }),
+  });
   await expect(sourceRow).toContainText("Hidden · Excluded from export");
   await sourceRow.getByRole("button", { name: /Show layer/ }).click();
   await expect(sourceRow).toContainText("Include in export");
@@ -259,4 +257,48 @@ test("mobile line editing exposes drawing and the radius without scrolling", asy
   await expect(
     page.getByRole("button", { name: "Draw line controller" }),
   ).toHaveAttribute("aria-pressed", "false");
+});
+
+test("comparison stays available during local line edits and the divider remains draggable", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator('input[accept=".png,.jpg,.jpeg,.webp"]')
+    .setInputFiles("tests/fixtures/v1-contour.png");
+  await page.getByRole("button", { name: "Create photo halftone" }).click();
+  const compare = page.getByRole("button", { name: "Compare source" });
+  await compare.click();
+  await page.getByRole("button", { name: "Draw line controller" }).click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".line-controller")).toBeVisible();
+  const divider = page.getByRole("slider", { name: "Comparison divider" });
+  const handle = (await divider.boundingBox())!;
+  await page.mouse.move(
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 60, handle.y + handle.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  expect(Number(await divider.getAttribute("aria-valuenow"))).toBeGreaterThan(
+    52,
+  );
+  const endX = page.getByLabel("End X", { exact: true });
+  const before = await endX.inputValue();
+  const endpoint = (await page
+    .locator('.line-node[data-part="end"]')
+    .boundingBox())!;
+  await page.mouse.move(
+    endpoint.x + endpoint.width / 2,
+    endpoint.y + endpoint.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(endpoint.x + 30, endpoint.y + 15, { steps: 3 });
+  await page.mouse.up();
+  await expect(endX).not.toHaveValue(before);
+  await compare.click();
+  await expect(divider).toHaveCount(0);
 });

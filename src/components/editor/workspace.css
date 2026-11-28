@@ -1286,6 +1286,7 @@
   }
 }
 .line-controller {
+  z-index: 1;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1497,6 +1498,7 @@
   right: 8px;
 }
 .compare-divider {
+  z-index: 2;
   position: absolute;
   top: 0;
   bottom: 0;
