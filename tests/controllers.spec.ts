@@ -331,6 +331,30 @@ test("mobile line placement returns to selection and exposes the target and radi
   ).toHaveAttribute("aria-pressed", "false");
 });
 
+test("dragging the comparison divider keeps the artwork free of selection highlights", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare source" }).click();
+  const divider = page.getByRole("slider", { name: "Comparison divider" });
+  const board = (await page.locator(".artboard").boundingBox())!;
+  const y = board.y + board.height / 2;
+  await page.mouse.move(board.x + board.width / 2, y);
+  await page.mouse.down();
+  for (const percent of [25, 75, 50]) {
+    await page.mouse.move(board.x + (board.width * percent) / 100, y, {
+      steps: 4,
+    });
+    await expect(divider).toHaveAttribute("aria-valuenow", String(percent));
+    expect(await page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(
+      true,
+    );
+  }
+  await page.mouse.up();
+  await page.keyboard.press("ArrowRight");
+  await expect(divider).toHaveAttribute("aria-valuenow", "51");
+});
+
 test("comparison stays available during local line edits and the divider remains draggable", async ({
   page,
 }) => {

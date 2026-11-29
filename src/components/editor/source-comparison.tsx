@@ -55,7 +55,9 @@ export function SourceComparison({
         aria-valuenow={Math.round(split)}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
+          e.preventDefault();
           e.stopPropagation();
+          e.currentTarget.focus({ preventScroll: true });
           e.currentTarget.setPointerCapture(e.pointerId);
           move(e);
         }}
