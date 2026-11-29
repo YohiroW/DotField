@@ -36,6 +36,7 @@ export function useArtworkGeometry(project: Project) {
           l.grid,
           l.spacing,
           l.angle,
+          l.rotation,
           l.offsetX,
           l.offsetY,
           l.min,

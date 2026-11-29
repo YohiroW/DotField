@@ -248,11 +248,21 @@ export async function validateProject(input: unknown): Promise<Project> {
     check(Array.isArray(l.fields) && l.fields.length <= 8, "Field count");
     for (const f of l.fields) {
       id(f.id);
+      if (f.kind === "point") {
+        check(
+          f.point &&
+            number(f.point.diameter, 0, 400) &&
+            ["size", "rotation"].includes(f.point.target) &&
+            number(f.point.rotation, -180, 180),
+          "Point controller",
+        );
+      }
       if (f.kind === "line") {
         const line = f.line;
         check(
           line &&
             number(line.endX, 0, 1) &&
+            (line.diameter === undefined || number(line.diameter, 0, 400)) &&
             number(line.endY, 0, 1) &&
             (line.side === undefined ||
               ["both", "left", "right"].includes(line.side)) &&
@@ -285,6 +295,7 @@ export async function validateProject(input: unknown): Promise<Project> {
           "waves",
           "rings",
           "noise",
+          "point",
           "line",
           "photo",
         ].includes(f.kind) &&
@@ -300,7 +311,7 @@ export async function validateProject(input: unknown): Promise<Project> {
         ["angle", -180, 180],
         ["x", 0, 1],
         ["y", 0, 1],
-        ["scale", f.kind === "line" ? 1 / 4096 : 0.05, 3],
+        ["scale", f.kind === "line" || f.kind === "point" ? 1 / 4096 : 0.05, 3],
         ["frequency", 0.1, 12],
         ["phase", 0, 1],
         ["seed", 0, 2147483647],

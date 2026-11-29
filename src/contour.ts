@@ -1,3 +1,4 @@
+import { maxDotDiameter } from "./model";
 import type { Project, Layer, PictureLayer } from "./model";
 import type { Geometry } from "./engine";
 import { loadImage } from "./assets";
@@ -74,7 +75,7 @@ async function prepareDistance(p: Project, l: Layer) {
   const a = p.assets.find((a) => a.id === pic.assetId);
   if (!a) throw Error("Linked image asset is missing");
   const pad = Math.ceil(
-    l.attachment!.spread + l.attachment!.feather + l.max * 2,
+    l.attachment!.spread + l.attachment!.feather + maxDotDiameter(l) * 2,
   );
   const key = JSON.stringify([
     a.data,

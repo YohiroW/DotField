@@ -60,7 +60,9 @@ Use Tab to move between controls. With a layer or field selection row focused, U
 
 ## Editing local detail
 
-**Draw a line controller.** Select a halftone layer, then choose **Fields → Add field → Line controller**. Drag across the artwork to draw. Drag an endpoint to reshape the line, its middle to move it, or its side handle to change the radius. The inspector accepts exact artboard pixels. One drag is one undo step. Choose **Control target → Pattern rotation** to turn an asymmetric stamp locally. Size fields continue to determine its diameter.
+**Adjust a local area.** Select a halftone layer and choose **Place point controller** or **Draw line controller** in the canvas toolbar or under **Fields → Add field**. Click to place a point or drag to draw a line. Escape cancels placement. Enter places the default geometry for keyboard editing. Each placement selects the new field and returns to the selection tool.
+
+Set **Target diameter** or switch **Control target** to **Pattern rotation**. The effect fades to the underlying artwork at the influence radius. Drag the center, line endpoints, line body or radius handle, or expand **Coordinates** for exact artboard pixels. Each drag is one undo step. Local controllers run above the base fields, with higher entries in the list applied last where they overlap. Existing projects keep their original radial gradients and line blends.
 
 Choose **Affected side** to apply the field on the left or right as you look from start to end. Enable **Infinite extension** to continue the gradient past both endpoints. The radius still sets its width. Try the eleventh preset, Cobalt escarpment, and switch sides to flip the blue dots across the diagonal.
 

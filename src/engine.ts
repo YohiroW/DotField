@@ -1,4 +1,5 @@
 import { createNoise2D } from "simplex-noise";
+import { localController, maxDotDiameter } from "./model";
 import type { Project, Layer, Field, Blend } from "./model";
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n));
 export function seeded(seed: number) {
@@ -31,12 +32,13 @@ export function sampler(
   photos?: ReadonlyMap<string, Sampler>,
 ): (x: number, y: number) => number | null {
   if (f.kind === "photo") return photos?.get(f.id) ?? (() => 0);
-  if (f.kind === "line") {
-    const segment = f.line!;
+  if (f.kind === "line" || f.kind === "point") {
+    const segment = f.kind === "line" ? f.line : undefined;
     const ax = f.x * p.width,
       ay = f.y * p.height;
-    const dx = segment.endX * p.width - ax,
-      dy = segment.endY * p.height - ay;
+    const dx = segment ? segment.endX * p.width - ax : 0,
+      dy = segment ? segment.endY * p.height - ay : 0;
+    const inverted = !localController(f) && f.invert;
     const lengthSquared = dx * dx + dy * dy;
     const radius = f.scale * Math.min(p.width, p.height);
     return (x, y) => {
@@ -45,18 +47,18 @@ export function sampler(
       // In artwork coordinates Y increases downwards, so positive is on the right.
       const side = dx * py - dy * px;
       if (
-        (segment.side === "left" && side > 0) ||
-        (segment.side === "right" && side < 0)
+        (segment?.side === "left" && side > 0) ||
+        (segment?.side === "right" && side < 0)
       )
         return null;
       const projection = lengthSquared
         ? (px * dx + py * dy) / lengthSquared
         : 0;
-      const along = segment.infinite ? projection : clamp(projection);
+      const along = segment?.infinite ? projection : clamp(projection);
       const distance = Math.hypot(px - along * dx, py - along * dy);
       const t = clamp(1 - distance / radius);
       const smooth = t * t * (3 - 2 * t);
-      return f.invert ? 1 - smooth : smooth;
+      return inverted ? 1 - smooth : smooth;
     };
   }
   const noise = createNoise2D(seeded(f.seed)),
@@ -101,7 +103,7 @@ export function layerSampler(
   photos?: ReadonlyMap<string, Sampler>,
 ) {
   const fs = l.fields
-    .filter((f) => f.enabled && !rotates(f))
+    .filter((f) => f.enabled && !rotates(f) && !localController(f))
     .map((f) => ({ f, fn: sampler(f, p, photos) }));
   return (x: number, y: number) => {
     let t: number | undefined;
@@ -161,7 +163,7 @@ function bounds(l: Layer, p: Project) {
   });
   const jitter = l.jitter?.enabled ? l.jitter : null;
   const pad =
-      (l.max * (1 + (jitter?.size ?? 0)) * Math.SQRT2) / 2 +
+      (maxDotDiameter(l) * (1 + (jitter?.size ?? 0)) * Math.SQRT2) / 2 +
       l.spacing * (jitter?.position ?? 0),
     dy = l.spacing * (l.grid === "hex" ? Math.sqrt(3) / 2 : 1);
   return {
@@ -205,13 +207,22 @@ export function generate(
       const b = bounds(l, p),
         sample = layerSampler(l, p, photos),
         rotations = l.fields
-          .filter((f) => f.enabled && rotates(f))
+          .filter((f) => f.enabled && rotates(f) && !localController(f))
           .map((f) => ({
             sample: sampler(f, p),
             amount: f.line!.rotation * f.strength,
           })),
+        locals = l.fields.flatMap((f) => {
+          const control = localController(f);
+          return control && f.enabled
+            ? [{ control, strength: f.strength, weight: sampler(f, p) }]
+            : [];
+        }),
+        hasBase = l.fields.some(
+          (f) => f.enabled && !rotates(f) && !localController(f),
+        ),
         points: Instance[] = [];
-      if (!l.fields.some((f) => f.enabled && !rotates(f)))
+      if (!hasBase && !locals.some(({ control }) => control.target === "size"))
         return { layer: l, points };
       for (let j = b.j0; j <= b.j1; j++)
         for (let i = b.i0; i <= b.i1; i++) {
@@ -232,11 +243,26 @@ export function generate(
           const x = baseX + Math.cos(direction) * distance,
             y = baseY + Math.sin(direction) * distance;
           // Sample the original grid to preserve the authored field composition.
-          const t = sample(baseX, baseY),
-            size =
-              Math.sqrt(l.min * l.min + t * (l.max * l.max - l.min * l.min)) *
-              (jitter ? 1 + (random(2) * 2 - 1) * jitter.size : 1),
-            pad = (size * Math.SQRT2) / 2;
+          const t = sample(baseX, baseY);
+          let size = hasBase
+            ? Math.sqrt(l.min * l.min + t * (l.max * l.max - l.min * l.min)) *
+              (jitter ? 1 + (random(2) * 2 - 1) * jitter.size : 1)
+            : 0;
+          let rotation =
+            rotations.reduce(
+              (angle, f) => angle + f.amount * (f.sample(baseX, baseY) ?? 0),
+              0,
+            ) + (jitter?.rotation ? (random(3) * 2 - 1) * jitter.rotation : 0);
+          // Apply local targets to the finished base pattern, in field order.
+          for (const { control, strength, weight } of locals) {
+            const influence = (weight(baseX, baseY) ?? 0) * strength;
+            if (control.target === "size")
+              size += (control.diameter! - size) * influence;
+            else
+              rotation +=
+                (control.rotation - l.rotation - rotation) * influence;
+          }
+          const pad = (size * Math.SQRT2) / 2;
           if (
             size > 0.001 &&
             x + pad >= 0 &&
@@ -248,13 +274,7 @@ export function generate(
               x,
               y,
               size,
-              rotation:
-                rotations.reduce(
-                  (angle, field) =>
-                    angle + field.amount * (field.sample(baseX, baseY) ?? 0),
-                  0,
-                ) +
-                (jitter?.rotation ? (random(3) * 2 - 1) * jitter.rotation : 0),
+              rotation,
             });
         }
       return { layer: l, points };

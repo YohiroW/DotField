@@ -35,6 +35,7 @@ test("switching languages preserves edits, selection and undo, and survives relo
     "波浪",
     "环形",
     "噪声",
+    "点控制器",
     "线形控制器",
     "图片明暗",
   ]);

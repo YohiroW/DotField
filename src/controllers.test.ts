@@ -36,6 +36,7 @@ describe("local line and photo fields", () => {
     const p = blank(),
       l = p.layers[0],
       f = field("line");
+    delete f.line!.diameter; // Legacy scalar line blend.
     f.line!.side = "right";
     f.invert = true;
     l.fields = [{ ...field("uniform"), strength: 0.3 }, f];
@@ -63,6 +64,55 @@ describe("local line and photo fields", () => {
     );
     expect(after.some((pt) => pt.rotation === -80)).toBe(true);
     expect(after.some((pt) => pt.rotation === 0)).toBe(true);
+  });
+  it.each(["point", "line"] as const)(
+    "applies a %s target in pixels without changing the surrounding artwork",
+    (kind) => {
+      const p = blank(),
+        l = p.layers[0];
+      l.fields = [field("uniform")];
+      l.min = l.max = 12;
+      l.rotation = 30;
+      l.jitter = { ...l.jitter, enabled: true, size: 0.4, rotation: 30 };
+      const before = generate(p)[0].points;
+      const f = field(kind);
+      f.x = f.y = 0.5;
+      const settings = (f.point ?? f.line)!;
+      settings.diameter = 40;
+      l.fields.push(f);
+      const sizes = generate(p)[0].points;
+      const center = (points: typeof sizes) =>
+        points.find((pt) => pt.x === 600 && pt.y === 600)!;
+      expect(center(sizes).size).toBe(40);
+      expect(center(sizes).rotation).toBe(center(before).rotation);
+      expect(sizes.filter((pt) => pt.y < 300)).toEqual(
+        before.filter((pt) => pt.y < 300),
+      );
+      settings.target = "rotation";
+      settings.rotation = 75;
+      const rotated = generate(p)[0].points;
+      expect(center(rotated).rotation + l.rotation).toBeCloseTo(75);
+      expect(center(rotated).size).toBe(center(before).size);
+      expect(rotated.filter((pt) => pt.y < 300)).toEqual(
+        before.filter((pt) => pt.y < 300),
+      );
+    },
+  );
+  it("composes overlapping local targets in field order, including zero-diameter targets", () => {
+    const p = blank(),
+      l = p.layers[0];
+    const a = field("point"),
+      b = field("line");
+    a.point!.diameter = 40;
+    b.line!.diameter = 0;
+    l.fields = [a, b];
+    const center = () =>
+      generate(p)[0].points.find((pt) => pt.x === 600 && pt.y === 600);
+    expect(center()).toBeUndefined();
+    l.fields.reverse();
+    expect(center()?.size).toBe(40);
+    a.enabled = false;
+    expect(center()).toBeUndefined();
   });
   it("samples transformed RGB and alpha independently of the source layer's visibility", () => {
     const pixels = {

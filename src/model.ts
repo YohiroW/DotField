@@ -5,16 +5,21 @@ export type FieldKind =
   | "waves"
   | "rings"
   | "noise"
+  | "point"
   | "line"
   | "photo";
 export type Blend = "replace" | "add" | "multiply" | "max" | "min";
-export interface LineSettings {
+export interface ControllerSettings {
+  target: "size" | "rotation";
+  rotation: number;
+  // Older line fields omit the diameter and retain their scalar blend behavior.
+  diameter?: number;
+}
+export interface LineSettings extends ControllerSettings {
   endX: number;
   endY: number;
   side?: "both" | "left" | "right";
   infinite?: boolean;
-  target: "size" | "rotation";
-  rotation: number;
 }
 export interface PhotoSettings {
   pictureId: string;
@@ -23,6 +28,7 @@ export interface PhotoSettings {
 }
 export interface Field {
   line?: LineSettings;
+  point?: ControllerSettings & { diameter: number };
   photo?: PhotoSettings;
   id: string;
   kind: FieldKind;
@@ -39,6 +45,21 @@ export interface Field {
   seed: number;
   detail: number;
 }
+export function localController(f: Field) {
+  const settings =
+    f.kind === "point" ? f.point : f.kind === "line" ? f.line : undefined;
+  return settings?.diameter !== undefined ? settings : undefined;
+}
+
+export function maxDotDiameter(layer: Layer) {
+  return layer.fields.reduce((max, field) => {
+    const control = localController(field);
+    return field.enabled && control?.target === "size"
+      ? Math.max(max, control.diameter!)
+      : max;
+  }, layer.max);
+}
+
 export interface Asset {
   id: string;
   name: string;
@@ -183,6 +204,7 @@ export const labels: Record<FieldKind, string> = {
   waves: "Waves",
   rings: "Rings",
   noise: "Noise",
+  point: "Point controller",
   line: "Line controller",
   photo: "Photo tone",
 };
@@ -197,9 +219,18 @@ export function field(kind: FieldKind = "radial"): Field {
     angle: 0,
     x: kind === "line" ? 0.25 : 0.5,
     y: 0.5,
-    scale: kind === "line" ? 0.18 : 0.7,
+    scale: kind === "line" || kind === "point" ? 0.18 : 0.7,
+    ...(kind === "point" && {
+      point: { target: "size" as const, rotation: 45, diameter: 16 },
+    }),
     ...(kind === "line" && {
-      line: { endX: 0.75, endY: 0.5, target: "size" as const, rotation: 90 },
+      line: {
+        endX: 0.75,
+        endY: 0.5,
+        target: "size" as const,
+        rotation: 45,
+        diameter: 16,
+      },
     }),
     ...(kind === "photo" && {
       photo: { pictureId: "", channel: "luma" as const, contrast: 1 },

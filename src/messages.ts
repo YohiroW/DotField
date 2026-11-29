@@ -1,5 +1,15 @@
 // English source messages are the stable keys. Keep placeholders identical in both languages.
 export const zhCN: Record<string, string> = {
+  "Place point controller": "放置点控制器",
+  "Point controller": "点控制器",
+  "Point {number}": "点 {number}",
+  "Line {number}": "线 {number}",
+  "Click to place a point · Esc to cancel": "点击放置点 · Esc 取消",
+  "Drag to draw a line · Esc to cancel": "拖动绘制线段 · Esc 取消",
+  "Target diameter": "目标点径",
+  "Target rotation": "目标旋转角",
+  "Local adjustment": "局部调整",
+  "Coordinates": "坐标",
   "Draw line controller": "绘制线形控制器",
   "Line controller": "线形控制器",
   "Photo tone": "图片明暗",

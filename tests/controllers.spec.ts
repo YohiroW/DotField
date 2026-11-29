@@ -38,11 +38,13 @@ test("draw and reshape a line, undo the gesture and reopen its editable coordina
     { steps: 6 },
   );
   await page.mouse.up();
+  await page.getByRole("button", { name: "Coordinates", exact: true }).click();
   const endX = page.getByRole("spinbutton", { name: "End X", exact: true });
   expect(Number(await endX.inputValue())).toBeCloseTo(960, -1);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(endX).toHaveValue("900");
+  await expect(page.getByLabel("Edit Line 1", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await page.getByRole("button", { name: "Coordinates", exact: true }).click();
   const originalEnd = await endX.inputValue();
   const endpoint = (await overlay
     .locator('.line-node[data-part="end"]')
@@ -70,8 +72,8 @@ test("draw and reshape a line, undo the gesture and reopen its editable coordina
   await page
     .getByLabel("Control target", { exact: true })
     .selectOption("rotation");
-  await page.getByLabel("Rotation at line", { exact: true }).fill("67");
-  await page.getByLabel("Rotation at line", { exact: true }).blur();
+  await page.getByLabel("Target rotation", { exact: true }).fill("67");
+  await page.getByLabel("Target rotation", { exact: true }).blur();
   const p = await currentProject(page);
   const f = p.layers[0].fields.at(-1);
   expect(f.line.rotation).toBe(67);
@@ -86,10 +88,10 @@ test("draw and reshape a line, undo the gesture and reopen its editable coordina
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(p)),
   });
-  await page.getByLabel("Edit Line controller", { exact: true }).click();
-  await expect(
-    page.getByLabel("Rotation at line", { exact: true }),
-  ).toHaveValue("67");
+  await page.getByLabel("Edit Line 1", { exact: true }).click();
+  await expect(page.getByLabel("Target rotation", { exact: true })).toHaveValue(
+    "67",
+  );
 });
 test("edits the one-sided preset and reopens its line settings", async ({
   page,
@@ -257,7 +259,9 @@ test("the arrow edits line handles without redrawing the line on background drag
   await page.keyboard.press("Escape");
   await expect(arrow).toHaveAttribute("aria-pressed", "true");
   await pen.click();
-  await arrow.click();
+  await page.keyboard.press("Enter");
+  await expect(arrow).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Coordinates", exact: true }).click();
   await expect(pen).toHaveAttribute("aria-pressed", "false");
   const r = (await page.locator(".artboard").boundingBox())!;
   const x = page.getByLabel("Start X", { exact: true });
@@ -276,6 +280,8 @@ test("axis scrubbing preserves the other coordinate and undoes separately from t
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Draw line controller" }).click();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Coordinates", exact: true }).click();
   const x = page.getByRole("spinbutton", { name: "End X", exact: true });
   const y = page.getByRole("spinbutton", { name: "End Y", exact: true });
   const initialX = await x.inputValue();
@@ -301,12 +307,13 @@ test("axis scrubbing preserves the other coordinate and undoes separately from t
   await expect(x).toHaveValue(initialX);
 });
 
-test("mobile line editing exposes drawing and the radius without scrolling", async ({
+test("mobile line placement returns to selection and exposes the target and radius", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Draw line controller" }).click();
+  await page.keyboard.press("Enter");
   const radius = page.getByLabel("Influence radius", { exact: true });
   await expect(radius).toBeInViewport({ ratio: 1 });
   await expect(
@@ -337,6 +344,8 @@ test("comparison stays available during local line edits and the divider remains
   const compare = page.getByRole("button", { name: "Compare source" });
   await compare.click();
   await page.getByRole("button", { name: "Draw line controller" }).click();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Coordinates", exact: true }).click();
   await expect(compare).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".line-controller")).toBeVisible();
   const divider = page.getByRole("slider", { name: "Comparison divider" });
@@ -401,4 +410,126 @@ test("a photo can start an editable document from the compact toolbar, in one un
   expect(p.layers[1].fields[0].photo.pictureId).toBe(p.layers[0].id);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByLabel("Project name")).toHaveValue("Untitled");
+});
+
+test("places and edits a point over photo tone, preserving the surrounding artwork in both exports", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".loading-overlay")).toHaveCount(0);
+  const before = {
+    SVG: await exportArtwork(page, "SVG"),
+    PNG: await exportArtwork(page, "PNG"),
+  };
+  const add = page.getByLabel("Add field", { exact: true });
+  const count = await page.locator(".field-card").count();
+  await add.selectOption("point");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".field-card")).toHaveCount(count);
+  await add.selectOption("point");
+  const overlay = page.locator(".line-controller");
+  await overlay.click();
+  const row = page.getByRole("radio", { name: "Edit Point 1", exact: true });
+  await expect(row).toHaveAttribute("aria-checked", "true");
+  await expect(
+    page.getByRole("button", { name: "Select or move field center" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const radius = page.getByLabel("Influence radius", { exact: true });
+  await radius.fill("105");
+  await radius.blur();
+  const handle = (await overlay
+    .locator('.line-node[data-part="width"]')
+    .boundingBox())!;
+  await page.mouse.move(
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 36, handle.y + handle.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await expect(radius).not.toHaveValue("105");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(radius).toHaveValue("105");
+  await page.getByLabel("Target diameter", { exact: true }).fill("40");
+  await page.getByLabel("Target diameter", { exact: true }).blur();
+  for (const format of ["SVG", "PNG"] as const) {
+    const after = await exportArtwork(page, format);
+    const diff = await page.evaluate(
+      async ([first, second, mime]) => {
+        async function pixels(base64: string) {
+          const img = new Image();
+          img.src = "data:image/" + mime + ";base64," + base64;
+          await img.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(img, 0, 0);
+          return ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+        const [a, b] = await Promise.all([pixels(first), pixels(second)]);
+        let inside = 0,
+          outside = 0;
+        for (let y = 0; y < a.height; y++)
+          for (let x = 0; x < a.width; x++) {
+            const i = 4 * (y * a.width + x);
+            if (a.data[i] !== b.data[i]) {
+              if (
+                Math.hypot(x - a.width / 2, y - a.height / 2) <
+                a.width * 0.13
+              )
+                inside++;
+              else outside++;
+            }
+          }
+        return { inside, outside };
+      },
+      [
+        before[format].toString("base64"),
+        after.toString("base64"),
+        format === "SVG" ? "svg+xml" : "png",
+      ],
+    );
+    expect(diff.inside).toBeGreaterThan(0);
+    expect(diff.outside).toBe(0);
+  }
+  const saved = await currentProject(page);
+  await page.locator('input[accept=".json"]').setInputFiles({
+    name: "point.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(saved)),
+  });
+  await row.click();
+  await expect(radius).toHaveValue("105");
+  await expect(page.getByLabel("Target diameter", { exact: true })).toHaveValue(
+    "40",
+  );
+  await page.getByRole("button", { name: "Place point controller" }).click();
+  await overlay.click({ position: { x: 35, y: 40 } });
+  await expect(
+    page.getByRole("radio", { name: "Edit Point 2", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
+  await row.click();
+  await expect(radius).toHaveValue("105");
+});
+
+test.describe("touch placement", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("opening the inspector after a tap does not activate the toolbar below it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const compare = page.getByRole("button", { name: "Compare source" });
+    await page.getByRole("button", { name: "Place point controller" }).tap();
+    await page.locator(".line-controller").tap();
+    await expect(
+      page.getByLabel("Target diameter", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Influence radius", { exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(compare).toHaveAttribute("aria-pressed", "false");
+  });
 });

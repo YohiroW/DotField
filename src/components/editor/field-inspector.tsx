@@ -23,6 +23,7 @@ import {
   field,
   uid,
   labels,
+  localController,
 } from "@/model";
 import { ArrowDown, ArrowUp, Copy, Shuffle, Trash2 } from "lucide-react";
 
@@ -46,6 +47,8 @@ export function FieldInspector({
   apply: (edit: (draft: Project) => void) => void;
 }) {
   const { begin, end } = useContext(EditContext);
+  const local = localController(activeField);
+  const peers = active.fields.filter((f) => !!localController(f) === !!local);
   return (
     <>
       <ControllerInspector
@@ -53,7 +56,7 @@ export function FieldInspector({
         project={project}
         change={setField}
       />
-      <InspectorSection title={t("Field settings")} defaultOpen>
+      <InspectorSection title={t("Field settings")} defaultOpen={!local}>
         <OptionField
           label={t("Type")}
           value={activeField.kind}
@@ -65,9 +68,11 @@ export function FieldInspector({
             setField({
               kind: defaults.kind,
               line: defaults.line,
+              point: defaults.point,
+              ...(localController(defaults) && { strength: 1, invert: false }),
               photo: defaults.photo,
               scale: Math.max(0.05, activeField.scale),
-              ...(defaults.line && {
+              ...((defaults.line || defaults.point) && {
                 x: defaults.x,
                 y: defaults.y,
                 scale: defaults.scale,
@@ -78,7 +83,7 @@ export function FieldInspector({
             Object.entries(labels).map(([key, value]) => [key, t(value)]),
           )}
         />
-        {activeField.line?.target !== "rotation" && (
+        {!local && activeField.line?.target !== "rotation" && (
           <OptionField
             label={t("Field blend")}
             value={activeField.blend}
@@ -101,19 +106,21 @@ export function FieldInspector({
           step={0.01}
           onChange={(v) => setField({ strength: v })}
         />
-        <Label className="check-row">
-          <span>{t("Invert")}</span>
-          <Checkbox
-            checked={activeField.invert}
-            onCheckedChange={(checked) =>
-              setField({ invert: checked === true })
-            }
-          />
-        </Label>
+        {!local && (
+          <Label className="check-row">
+            <span>{t("Invert")}</span>
+            <Checkbox
+              checked={activeField.invert}
+              onCheckedChange={(checked) =>
+                setField({ invert: checked === true })
+              }
+            />
+          </Label>
+        )}
         <div className="field-reorder">
           <Button
             variant="outline"
-            disabled={active.fields.at(-1)?.id === activeField.id}
+            disabled={peers.at(-1)?.id === activeField.id}
             onClick={() => reorderField(activeField.id, 1)}
           >
             <ArrowUp size={13} />
@@ -121,7 +128,7 @@ export function FieldInspector({
           </Button>
           <Button
             variant="outline"
-            disabled={active.fields[0]?.id === activeField.id}
+            disabled={peers[0]?.id === activeField.id}
             onClick={() => reorderField(activeField.id, -1)}
           >
             <ArrowDown size={13} />
@@ -146,7 +153,7 @@ export function FieldInspector({
           </ToolButton>
         </div>
       </InspectorSection>
-      {!(["uniform", "photo", "line"] as FieldKind[]).includes(
+      {!(["uniform", "photo", "line", "point"] as FieldKind[]).includes(
         activeField.kind,
       ) && (
         <InspectorSection title={t("Distribution")} defaultOpen>

@@ -1,3 +1,4 @@
+import { maxDotDiameter } from "./model";
 import { type Project, type Layer, type Asset } from "./model";
 import { type Geometry } from "./engine";
 import { assetImage, assetBox, loadImage } from "./assets";
@@ -94,7 +95,7 @@ export async function paint(
           ? await stamp(
               a,
               l.color,
-              l.max *
+              maxDotDiameter(l) *
                 (1 + (l.jitter?.enabled ? l.jitter.size : 0)) *
                 Math.max(sx, sy),
             )

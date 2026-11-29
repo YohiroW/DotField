@@ -3,7 +3,13 @@ import { CoordinateParameter } from "./coordinate-parameter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { localizedName, t } from "@/i18n";
-import type { Field, LineSettings, PhotoSettings, Project } from "@/model";
+import type {
+  Field,
+  ControllerSettings,
+  LineSettings,
+  PhotoSettings,
+  Project,
+} from "@/model";
 import { NumericParameter, OptionField } from "./controls";
 
 export function ControllerInspector({
@@ -63,90 +69,116 @@ export function ControllerInspector({
       </InspectorSection>
     );
   }
-  if (!field.line || field.kind !== "line") return null;
-  const line = field.line;
+  const line = field.kind === "line" ? field.line : undefined;
+  const settings = field.kind === "point" ? field.point : line;
+  if (!settings) return null;
+  const local = settings.diameter !== undefined;
+  const update = (patch: Partial<ControllerSettings>) => {
+    if (line) change({ line: { ...line, ...patch } });
+    else if (field.point) change({ point: { ...field.point, ...patch } });
+  };
   const unit = Math.min(project.width, project.height);
   return (
-    <InspectorSection title={t("Line geometry")} defaultOpen>
+    <InspectorSection
+      title={t(local ? "Local adjustment" : "Line geometry")}
+      defaultOpen
+    >
       <OptionField
         label={t("Control target")}
-        value={line.target}
-        onChange={(v) =>
-          change({ line: { ...line, target: v as "size" | "rotation" } })
-        }
+        value={settings.target}
+        onChange={(v) => update({ target: v as ControllerSettings["target"] })}
         options={{ size: t("Dot size"), rotation: t("Pattern rotation") }}
       />
-      {line.target === "rotation" && (
+      <div className={local ? "local-adjustment-values" : undefined}>
+        {local && settings.target === "size" && (
+          <NumericParameter
+            label={t("Target diameter")}
+            value={settings.diameter!}
+            min={0}
+            max={400}
+            step={0.5}
+            suffix="px"
+            onChange={(diameter) => update({ diameter })}
+          />
+        )}
+        {settings.target === "rotation" && (
+          <NumericParameter
+            label={t(local ? "Target rotation" : "Rotation at line")}
+            value={settings.rotation}
+            min={-180}
+            max={180}
+            suffix="°"
+            onChange={(rotation) => update({ rotation })}
+          />
+        )}
         <NumericParameter
-          label={t("Rotation at line")}
-          value={line.rotation}
-          min={-180}
-          max={180}
-          suffix="°"
-          onChange={(rotation) => change({ line: { ...line, rotation } })}
+          label={t("Influence radius")}
+          value={field.scale * unit}
+          min={1}
+          max={3 * unit}
+          suffix="px"
+          onChange={(v) => change({ scale: v / unit })}
         />
+      </div>
+      {line && (
+        <>
+          <OptionField
+            label={t("Affected side")}
+            value={line.side ?? "both"}
+            options={{
+              both: t("Both sides"),
+              left: t("Left of line"),
+              right: t("Right of line"),
+            }}
+            onChange={(side) =>
+              change({ line: { ...line, side: side as LineSettings["side"] } })
+            }
+          />
+          <Label className="check-row">
+            <span>{t("Infinite extension")}</span>
+            <Checkbox
+              checked={line.infinite ?? false}
+              onCheckedChange={(v) =>
+                change({ line: { ...line, infinite: v === true } })
+              }
+            />
+          </Label>
+        </>
       )}
-      <NumericParameter
-        label={t("Influence radius")}
-        value={field.scale * unit}
-        min={1}
-        max={3 * unit}
-        suffix="px"
-        onChange={(v) => change({ scale: v / unit })}
-      />
-      <OptionField
-        label={t("Affected side")}
-        value={line.side ?? "both"}
-        options={{
-          both: t("Both sides"),
-          left: t("Left of line"),
-          right: t("Right of line"),
-        }}
-        onChange={(side) =>
-          change({ line: { ...line, side: side as LineSettings["side"] } })
-        }
-      />
-      <Label className="check-row">
-        <span>{t("Infinite extension")}</span>
-        <Checkbox
-          checked={line.infinite ?? false}
-          onCheckedChange={(v) =>
-            change({ line: { ...line, infinite: v === true } })
+      <InspectorSection title={t("Coordinates")} nested>
+        <CoordinateParameter
+          label={t(line ? "Start" : "Center")}
+          value={{ x: field.x * project.width, y: field.y * project.height }}
+          min={0}
+          max={{ x: project.width, y: project.height }}
+          unit="px"
+          onChange={(axis, value) =>
+            change({
+              [axis]: value / (axis === "x" ? project.width : project.height),
+            })
           }
         />
-      </Label>
-      <p className="control-hint">
-        {t(
-          "Drag across the artwork to draw. Move either endpoint, or drag the side handle to adjust the falloff.",
+        {line && (
+          <CoordinateParameter
+            label={t("End")}
+            value={{
+              x: line.endX * project.width,
+              y: line.endY * project.height,
+            }}
+            min={0}
+            max={{ x: project.width, y: project.height }}
+            unit="px"
+            onChange={(axis, value) =>
+              change({
+                line:
+                  axis === "x"
+                    ? { ...line, endX: value / project.width }
+                    : { ...line, endY: value / project.height },
+              })
+            }
+          />
         )}
-      </p>
-      <CoordinateParameter
-        label={t("Start")}
-        value={{ x: field.x * project.width, y: field.y * project.height }}
-        min={0}
-        max={{ x: project.width, y: project.height }}
-        unit="px"
-        onChange={(axis, value) =>
-          change({
-            [axis]: value / (axis === "x" ? project.width : project.height),
-          })
-        }
-      />
-      <CoordinateParameter
-        label={t("End")}
-        value={{ x: line.endX * project.width, y: line.endY * project.height }}
-        min={0}
-        max={{ x: project.width, y: project.height }}
-        unit="px"
-        onChange={(axis, value) =>
-          change({
-            line:
-              axis === "x"
-                ? { ...line, endX: value / project.width }
-                : { ...line, endY: value / project.height },
-          })
-        }
-      />
+      </InspectorSection>
     </InspectorSection>
   );
 }

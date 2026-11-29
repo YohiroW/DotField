@@ -6,6 +6,7 @@ import {
   Orbit,
   Grid2X2,
   Spline,
+  CircleDot,
   Image as ImageIcon,
 } from "lucide-react";
 import type { FieldKind } from "@/model";
@@ -215,6 +216,7 @@ export const fieldIcons: Record<FieldKind, React.ReactNode> = {
   waves: <Waves size={17} />,
   rings: <Orbit size={17} />,
   noise: <Grid2X2 size={17} />,
+  point: <CircleDot size={17} />,
   line: <Spline size={17} />,
   photo: <ImageIcon size={17} />,
 };

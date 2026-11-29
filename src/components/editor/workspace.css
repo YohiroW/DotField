@@ -1589,6 +1589,21 @@
 .line-radius {
   stroke-dasharray: 4 3;
 }
+@media (max-width: 640px) {
+  .local-adjustment-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  .local-adjustment-values .control-heading {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+}
+.point-range {
+  fill: none;
+  filter: drop-shadow(0 0 1px var(--overlay-paper));
+}
 .line-node {
   fill: var(--overlay-paper);
   stroke: var(--overlay-ink);
@@ -1926,19 +1941,28 @@
   }
 }
 
-@media (max-width: 380px) and (pointer: coarse) {
-  .canvas-toolbar:has(.compare-tool) {
+@media (max-width: 420px) and (pointer: coarse) {
+  .canvas-toolbar {
     gap: 0;
     padding-inline: 2px;
   }
-  .canvas-toolbar:has(.compare-tool) [data-slot="separator"] {
+  .canvas-toolbar [data-slot="separator"] {
     display: none;
   }
-  .canvas-toolbar:has(.compare-tool) .zoom-value {
+  .canvas-toolbar .zoom-value {
     position: absolute;
     right: 0;
     bottom: calc(100% + 2px);
     border-radius: var(--radius);
+    background: var(--control);
+  }
+}
+
+@media (max-width: 360px) and (pointer: coarse) {
+  .canvas-toolbar:has(.compare-tool) .compare-tool {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 4px);
     background: var(--control);
   }
 }

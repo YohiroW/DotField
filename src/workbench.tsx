@@ -1,8 +1,8 @@
 import { SourceComparison } from "@/components/editor/source-comparison";
 import { ArtboardRulers } from "@/components/editor/artboard-rulers";
-import { Columns2, PenLine } from "lucide-react";
+import { CircleDot, Columns2, PenLine } from "lucide-react";
 import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
-import { LineController } from "@/components/editor/line-controller";
+import { CanvasController } from "@/components/editor/canvas-controller";
 import { RowDeleteReveal } from "@/components/editor/row-delete-reveal";
 import { SelectionList } from "@/components/editor/selection-list";
 import { ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -63,6 +63,7 @@ import {
   preset,
   uid,
   labels,
+  localController,
 } from "@/model";
 import { clamp } from "@/engine";
 import { paint, exportSvg, exportPng, download } from "@/render";
@@ -101,6 +102,15 @@ import {
 const ArtworkDialog = React.lazy(
   () => import("./components/editor/artwork-dialog"),
 );
+
+type CanvasTool =
+  | "select"
+  | "pan"
+  | {
+      layerId: string;
+      field: Field;
+      started: boolean;
+    };
 
 export function Workbench() {
   const locale = useLocale();
@@ -181,7 +191,7 @@ export function Workbench() {
   const [zoom, setZoom] = useState(1),
     [pan, setPan] = useState({ x: 0, y: 0 }),
     [viewport, setViewport] = useState({ width: 800, height: 800 }),
-    [tool, setTool] = useState<"select" | "pan" | "line">("select");
+    [tool, setTool] = useState<CanvasTool>("select");
   const [compareField, setCompareField] = useState<string | null>(null);
   const [pngScale, setPngScale] = useState(1),
     [historyVersion, setHistoryVersion] = useState(0),
@@ -295,9 +305,50 @@ export function Workbench() {
       );
   };
   const activeField = active?.fields.find((f) => f.id === fieldId);
+  const placement =
+    typeof tool === "object" && tool.layerId === active?.id ? tool : undefined;
+  const canvasField = placement?.field ?? activeField;
   useEffect(() => {
-    if (tool === "line" && activeField?.kind !== "line") setTool("select");
-  }, [tool, activeField?.kind]);
+    setTool((previous) => (typeof previous === "object" ? "select" : previous));
+  }, [current?.id, fieldId, modal, project]);
+  function fieldName(f: Field) {
+    if (!localController(f) || !active) return t(labels[f.kind]);
+    const peers = active.fields.filter(
+      (other) => other.kind === f.kind && localController(other),
+    );
+    return t(f.kind === "point" ? "Point {number}" : "Line {number}", {
+      number: peers.findIndex((other) => other.id === f.id) + 1,
+    });
+  }
+  const fields = active?.fields ?? [];
+  const fieldStack = [
+    ...fields.filter(localController).reverse(),
+    ...fields.filter((f) => !localController(f)).reverse(),
+  ];
+  function fieldSummary(f: Field, base: boolean) {
+    const control = localController(f);
+    const strength = Math.round(f.strength * 100) + "%";
+    if (control) {
+      const target = t(
+        control.target === "size" ? "Dot size" : "Pattern rotation",
+      );
+      return f.strength === 1 ? target : target + " · " + strength;
+    }
+    const blendLabels = {
+      replace: "Replace",
+      add: "Add",
+      multiply: "Multiply",
+      max: "Maximum",
+      min: "Minimum",
+    };
+    const label =
+      f.line?.target === "rotation"
+        ? "Pattern rotation"
+        : base
+          ? "Base field"
+          : blendLabels[f.blend];
+    return t(label) + " · " + strength;
+  }
   const availablePhotoFields = active?.fields.filter(
     (f) =>
       f.kind === "photo" &&
@@ -410,7 +461,7 @@ export function Workbench() {
       if (modal || e.defaultPrevented) return;
       const target = e.target as HTMLElement;
       if (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
-      if (e.key === "Escape" && tool === "line") {
+      if (e.key === "Escape" && typeof tool === "object") {
         setTool("select");
         return;
       }
@@ -422,7 +473,18 @@ export function Workbench() {
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, [historyVersion, modal, tool]);
-  const geometryResult = useArtworkGeometry(project);
+  const previewProject = React.useMemo(() => {
+    if (!placement?.started) return project;
+    return {
+      ...project,
+      layers: project.layers.map((l) =>
+        l.kind === "dots" && l.id === placement.layerId
+          ? { ...l, fields: [...l.fields, placement.field] }
+          : l,
+      ),
+    };
+  }, [project, placement]);
+  const geometryResult = useArtworkGeometry(previewProject);
   const count = geometryResult.geometry.reduce(
     (n, g) => n + g.points.length,
     0,
@@ -450,7 +512,7 @@ export function Workbench() {
         try {
           await paint(
             off,
-            project,
+            previewProject,
             geometryResult.geometry,
             Math.max(1, Math.round(displayWidth * ratio * scale)),
             Math.max(1, Math.round(displayHeight * ratio * scale)),
@@ -473,7 +535,7 @@ export function Workbench() {
       cancelAnimationFrame(timer);
     };
   }, [
-    project,
+    previewProject,
     geometryResult.geometry,
     geometryResult.pending,
     displayWidth,
@@ -531,7 +593,11 @@ export function Workbench() {
   const addField = (kind: FieldKind) => {
     if (!active || active.fields.length >= 8) return;
     const f = field(kind);
-    if (kind === "line") setTool("line");
+    if (kind === "line" || kind === "point") {
+      setTool({ layerId: active.id, field: f, started: false });
+      if (compact) setCompactPanel(null);
+      return;
+    }
     if (f.photo)
       f.photo.pictureId =
         project.layers.find((l) => l.kind === "image")?.id ?? "";
@@ -541,6 +607,13 @@ export function Workbench() {
     }
     apply((p) => dotLayer(p, active!.id).fields.push(f));
     setFieldId(f.id);
+    revealInspector();
+  };
+  const placeController = (f: Field) => {
+    if (!placement || !active || active.fields.length >= 8) return;
+    apply((p) => dotLayer(p, active.id).fields.push(f));
+    setFieldId(f.id);
+    setTool("select");
     revealInspector();
   };
   const deleteField = (id: string) => {
@@ -553,10 +626,16 @@ export function Workbench() {
   };
   const reorderField = (id: string, delta: number) =>
     apply((p) => {
-      const fs = dotLayer(p, active!.id).fields,
-        i = fs.findIndex((f) => f.id === id),
-        j = i + delta;
-      if (j >= 0 && j < fs.length) [fs[i], fs[j]] = [fs[j], fs[i]];
+      const fs = dotLayer(p, active!.id).fields;
+      const i = fs.findIndex((f) => f.id === id);
+      const peers = fs.filter(
+        (f) => !!localController(f) === !!localController(fs[i]),
+      );
+      const neighbor = peers[peers.indexOf(fs[i]) + delta];
+      if (neighbor) {
+        const j = fs.indexOf(neighbor);
+        [fs[i], fs[j]] = [fs[j], fs[i]];
+      }
     });
   const loadPattern = async (file: File) => {
     if (!active) return;
@@ -1225,12 +1304,14 @@ export function Workbench() {
                   label={t("Fields")}
                   value={activeField?.id ?? ""}
                   onSelect={(id) => {
+                    setTool("select");
                     setFieldId(id);
                     revealInspector();
                   }}
                 >
-                  {active &&
-                    [...active.fields].reverse().map((f, i) => (
+                  {fieldStack.map((f, i) => {
+                    const name = fieldName(f);
+                    return (
                       <div
                         key={f.id}
                         className={
@@ -1239,12 +1320,17 @@ export function Workbench() {
                         }
                       >
                         <RowDeleteReveal
-                          deleteLabel={t("Delete field {number}, {name} in {layer}", {
-                            number: i + 1,
-                            name: t(labels[f.kind]),
-                            layer: localizedName(active),
+                          deleteLabel={t(
+                            "Delete field {number}, {name} in {layer}",
+                            {
+                              number: i + 1,
+                              name,
+                              layer: localizedName(active),
+                            },
+                          )}
+                          actionsLabel={t("Actions for {name}", {
+                            name,
                           })}
-                          actionsLabel={t("Actions for {name}", { name: t(labels[f.kind]) })}
                           onDelete={() => deleteField(f.id)}
                         >
                           <ToggleGroupItem
@@ -1252,28 +1338,16 @@ export function Workbench() {
                             data-row-id={f.id}
                             className="row-select h-auto whitespace-normal data-[state=on]:bg-transparent"
                             aria-label={t("Edit {name}", {
-                              name: t(labels[f.kind]),
+                              name,
                             })}
                           >
                             <div className={"field-glyph " + f.kind}>
                               {fieldIcons[f.kind]}
                             </div>
                             <div className="field-info">
-                              <strong>{t(labels[f.kind])}</strong>
+                              <strong>{name}</strong>
                               <span>
-                                {f.kind === "line" &&
-                                f.line?.target === "rotation"
-                                  ? t("Pattern rotation")
-                                  : i === active.fields.length - 1
-                                    ? t("Base field")
-                                    : {
-                                        replace: t("Replace"),
-                                        add: t("Add"),
-                                        multiply: t("Multiply"),
-                                        max: t("Maximum"),
-                                        min: t("Minimum"),
-                                      }[f.blend]}{" "}
-                                · {Math.round(f.strength * 100)}%
+                                {fieldSummary(f, i === fieldStack.length - 1)}
                               </span>
                             </div>
                           </ToggleGroupItem>
@@ -1285,7 +1359,7 @@ export function Workbench() {
                               : "Enable field {number}, {name} in {layer}",
                             {
                               number: i + 1,
-                              name: t(labels[f.kind]),
+                              name,
                               layer: localizedName(active),
                             },
                           )}
@@ -1300,7 +1374,8 @@ export function Workbench() {
                           {f.enabled ? <Eye size={13} /> : <EyeOff size={13} />}
                         </ToolButton>
                       </div>
-                    ))}
+                    );
+                  })}
                 </SelectionList>
                 {active && (
                   <div className="add-field">
@@ -1340,7 +1415,19 @@ export function Workbench() {
               }}
             >
               <div className="artboard-meta">
-                {project.width} × {project.height} px
+                {placement ? (
+                  <span role="status">
+                    {t(
+                      placement.field.kind === "point"
+                        ? "Click to place a point · Esc to cancel"
+                        : "Drag to draw a line · Esc to cancel",
+                    )}
+                  </span>
+                ) : (
+                  <>
+                    {project.width} × {project.height} px
+                  </>
+                )}
               </div>
               <div
                 ref={stage}
@@ -1446,27 +1533,43 @@ export function Workbench() {
                     </div>
                   </div>
                 )}
-                {activeField?.kind === "line" && tool !== "pan" && (
-                  <LineController
-                    key={activeField.id}
-                    drawing={tool === "line"}
-                    field={activeField}
-                    width={project.width}
-                    height={project.height}
-                    displayScale={displayScale}
-                    change={setField}
-                    begin={begin}
-                    end={end}
-                    cancel={() => {
-                      const previous = transaction.current;
-                      transaction.current = null;
-                      if (previous) {
-                        projectRef.current = previous;
-                        setProject(previous);
+                {canvasField &&
+                  (canvasField.kind === "line" ||
+                    canvasField.kind === "point") &&
+                  tool !== "pan" && (
+                    <CanvasController
+                      key={canvasField.id}
+                      place={placement ? placeController : undefined}
+                      field={canvasField}
+                      width={project.width}
+                      height={project.height}
+                      displayScale={displayScale}
+                      change={
+                        placement
+                          ? (patch) =>
+                              setTool({
+                                ...placement,
+                                started: true,
+                                field: { ...placement.field, ...patch },
+                              })
+                          : setField
                       }
-                    }}
-                  />
-                )}
+                      begin={begin}
+                      end={end}
+                      cancel={() => {
+                        if (placement) {
+                          setTool("select");
+                          return;
+                        }
+                        const previous = transaction.current;
+                        transaction.current = null;
+                        if (previous) {
+                          projectRef.current = previous;
+                          setProject(previous);
+                        }
+                      }}
+                    />
+                  )}
                 {activeField &&
                   ["radial", "rings"].includes(activeField.kind) &&
                   tool === "select" && (
@@ -1529,17 +1632,18 @@ export function Workbench() {
                 <MousePointer2 size={17} />
               </ToolButton>
               <ToolButton
+                title={t("Place point controller")}
+                pressed={placement?.field.kind === "point"}
+                disabled={!active || active.fields.length >= 8}
+                onClick={() => addField("point")}
+              >
+                <CircleDot size={17} />
+              </ToolButton>
+              <ToolButton
                 title={t("Draw line controller")}
-                pressed={tool === "line" && activeField?.kind === "line"}
-                disabled={
-                  !active ||
-                  (active.fields.length >= 8 && activeField?.kind !== "line")
-                }
-                onClick={() => {
-                  setTool("line");
-                  if (activeField?.kind !== "line") addField("line");
-                  else revealInspector();
-                }}
+                pressed={placement?.field.kind === "line"}
+                disabled={!active || active.fields.length >= 8}
+                onClick={() => addField("line")}
               >
                 <PenLine size={17} />
               </ToolButton>
@@ -1668,12 +1772,16 @@ export function Workbench() {
                         </Button>
                         <div className="selection-name">
                           {fieldIcons[activeField.kind]}
-                          <strong>{t(labels[activeField.kind])}</strong>
+                          <strong>{fieldName(activeField)}</strong>
                         </div>
                       </>
                     ) : (
                       <label className="selection-name editable-name">
-                        {activePicture ? <ImageIcon size={17} /> : <Layers size={17} />}
+                        {activePicture ? (
+                          <ImageIcon size={17} />
+                        ) : (
+                          <Layers size={17} />
+                        )}
                         <Input
                           ref={layerNameInput}
                           aria-label={t("Layer name")}
@@ -1683,7 +1791,10 @@ export function Workbench() {
                           onFocus={begin}
                           onBlur={end}
                           onChange={(e) => {
-                            const patch = { name: e.target.value, customName: true };
+                            const patch = {
+                              name: e.target.value,
+                              customName: true,
+                            };
                             if (activePicture) setPicture(patch);
                             else setLayer(patch);
                           }}
@@ -1783,6 +1894,7 @@ export function Workbench() {
                       </>
                     ) : activeField && active ? (
                       <FieldInspector
+                        key={activeField.id}
                         project={project}
                         active={active}
                         activeField={activeField}
