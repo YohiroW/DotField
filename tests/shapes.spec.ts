@@ -14,21 +14,15 @@ test("built-in patterns redraw the artwork, survive reload and export as vectors
     ["Star", 10],
   ] as const) {
     const before = await image();
-    await page.getByRole("button", { name: /^Choose pattern · / }).click();
-    const option = page.getByRole("menuitemradio", { name, exact: true });
+    const option = page.getByRole("radio", { name, exact: true });
     await option.click();
     await expect.poll(image).not.toBe(before);
     await expect(page.locator(".local-label")).toHaveText(
       "Saved on this device",
     );
     await page.reload();
-    const trigger = page.getByRole("button", {
-      name: `Choose pattern · ${name}`,
-    });
-    await trigger.press("Enter");
     await expect(option).toBeChecked();
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
+    await expect(page.locator(".section-summary")).toHaveText(name);
     const vertexCount = await page.evaluate(async (shape) => {
       const { loadLocal, validateProject } = await import(
         "/src/storage.ts" as string
@@ -47,4 +41,61 @@ test("built-in patterns redraw the artwork, survive reload and export as vectors
     }, name.toLowerCase());
     expect(vertexCount).toBe(vertices);
   }
+});
+
+test("imports from the collapsed library and reuses a project pattern on another layer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const star = page.getByRole("radio", { name: "Star", exact: true });
+  const library = page.getByRole("button", { name: /^Pattern library \(/ });
+  const summary = page.locator(".section-summary");
+  const importButton = page.getByRole("button", { name: "Import pattern…" });
+  const chooser = async () => {
+    const pending = page.waitForEvent("filechooser");
+    await importButton.click();
+    return await pending;
+  };
+  await star.click();
+  await expect(library).toHaveAttribute("aria-expanded", "false");
+  await (await chooser()).setFiles([]);
+  await expect(star).toBeChecked();
+  await (
+    await chooser()
+  ).setFiles({
+    name: "leaf.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><ellipse cx="10" cy="5" rx="9" ry="4"/></svg>',
+    ),
+  });
+  await expect(summary).toHaveText("leaf.svg");
+  await expect(library).toHaveText("Pattern library (1)");
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "Basic patterns" })
+      .getByRole("radio", { checked: true }),
+  ).toHaveCount(0);
+  await library.click();
+  const leaf = page.getByRole("radio", { name: "leaf.svg" });
+  await expect(leaf).toBeChecked();
+  await expect(leaf.locator("canvas")).toBeVisible();
+  await star.click();
+  await expect(leaf).not.toBeChecked();
+  await leaf.click();
+  await expect(summary).toHaveText("leaf.svg");
+
+  const original = await page.getByLabel("Layer name").inputValue();
+  await page.getByLabel("Add layer", { exact: true }).selectOption("dots");
+  await expect(summary).toHaveText("Circle");
+  if ((await library.getAttribute("aria-expanded")) === "false")
+    await library.click();
+  await leaf.click();
+  await expect(summary).toHaveText("leaf.svg");
+  await star.click();
+  await page
+    .getByRole("radio", { name: "Select layer " + original, exact: true })
+    .click();
+  await expect(summary).toHaveText("leaf.svg");
+  await expect(library).toHaveText("Pattern library (1)");
 });

@@ -49,7 +49,7 @@ Menus, controls, tooltips, notifications, errors, presets, and built-in default 
 1. Open **Presets** in the top toolbar, select a preview, then choose **Apply preset**. You can undo the replacement. To start from scratch, use **File → New project**.
 2. Select a layer in the left panel. Its **Fields** section lists only the fields belonging to that layer; use **Add field** to add another.
 3. In the inspector's **Selection** tab, adjust **Pattern**, **Grid**, and **Appearance**. Select a field to edit its distribution, strength, and blend mode; use **Back to layer** to return.
-4. Expand **Pattern library** to import a custom pattern, or **Random variation** to vary individual cells.
+4. Choose **Import…** beside **Pattern library** to add a custom pattern, or expand **Random variation** to vary individual cells.
 5. Use **Add layer → Image layer** to import source artwork. Optionally create an image contour.
 6. Open the inspector's **Canvas** tab to set dimensions, aspect ratio, background color, and transparency.
 7. Choose **Export** for SVG or PNG, or **File → Save project** for an editable copy.
@@ -101,7 +101,7 @@ Image layers preserve the source color and alpha channel. When an unlocked image
 
 ## Custom Patterns
 
-Expand **Pattern library → Import pattern** to choose an SVG or transparent PNG. SVG cells remain vector-based in SVG exports. PNG cells use their alpha channel as a mask and are tinted with the layer color.
+Select **Import…** beside **Pattern library** to apply an SVG or transparent PNG to the current layer. Expand the library on any halftone layer to reuse a project pattern. SVG cells remain vector-based in SVG exports. PNG cells use their alpha channel as a mask and are tinted with the layer color.
 
 For SVG import, convert text to paths and avoid external images, external style sheets, filters, and unsupported masks. PNG files should have a transparent background unless the entire rectangle is intended to form the pattern.
 

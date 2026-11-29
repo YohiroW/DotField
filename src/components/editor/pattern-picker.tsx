@@ -1,105 +1,62 @@
-import { ChevronDown, FileImage, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Tooltip } from "radix-ui";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t } from "@/i18n";
-import { shapeNames, type Shape } from "@/shapes";
+import { shapeNames, type BuiltinShape, type Shape } from "@/shapes";
 import { PatternGlyph } from "./pattern-glyph";
 
-function ShapeIcon({ shape }: { shape: Shape }) {
-  return shape === "custom" ? (
-    <FileImage size={16} aria-hidden="true" />
-  ) : (
-    <svg
-      width="16"
-      height="16"
-      viewBox="-0.5 -0.5 1 1"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <PatternGlyph shape={shape} />
-    </svg>
-  );
-}
+const builtins = (Object.keys(shapeNames) as Shape[]).filter(
+  (shape) => shape !== "custom",
+);
 
 export function PatternPicker({
   shape,
-  assetName,
-  busy,
   onSelect,
-  onImport,
 }: {
   shape: Shape;
-  assetName?: string;
-  busy: boolean;
-  onSelect: (shape: Shape) => void;
-  onImport: () => void;
+  onSelect: (shape: BuiltinShape) => void;
 }) {
-  const name =
-    shape === "custom" && assetName ? assetName : t(shapeNames[shape]);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full justify-start gap-3"
-          aria-label={t("Choose pattern · {name}", { name })}
+    <Tooltip.Provider delayDuration={350}>
+      <div className="pattern-picker">
+        <ToggleGroup
+          type="single"
+          role="radiogroup"
+          aria-label={t("Basic patterns")}
+          className="pattern-strip"
+          value={shape === "custom" ? "" : shape}
+          onValueChange={(value) => {
+            if (value) onSelect(value as BuiltinShape);
+          }}
         >
-          <ShapeIcon shape={shape} />
-          <span className="truncate">{name}</span>
-          <ChevronDown
-            size={15}
-            aria-hidden="true"
-            className="ml-auto text-muted-foreground"
-          />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        collisionPadding={8}
-        className="pattern-menu"
-      >
-        <DropdownMenuRadioGroup
-          value={shape}
-          onValueChange={(value) => onSelect(value as Shape)}
-        >
-          {(Object.keys(shapeNames) as Shape[]).map((value) =>
-            value === "custom" ? null : (
-              <DropdownMenuRadioItem key={value} value={value}>
-                <ShapeIcon shape={value} />
-                {t(shapeNames[value])}
-              </DropdownMenuRadioItem>
-            ),
-          )}
-          {assetName !== undefined && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioItem value="custom">
-                <ShapeIcon shape="custom" />
-                <span className="truncate">
-                  {assetName || t(shapeNames.custom)}
-                </span>
-              </DropdownMenuRadioItem>
-            </>
-          )}
-        </DropdownMenuRadioGroup>
-        {assetName === undefined && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={busy} onSelect={onImport}>
-              <Upload aria-hidden="true" />
-              {t("Import pattern…")}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {builtins.map((value) => (
+            <Tooltip.Root key={value}>
+              <Tooltip.Trigger asChild>
+                <ToggleGroupItem
+                  value={value}
+                  aria-label={t(shapeNames[value])}
+                >
+                  <svg
+                    viewBox="-0.5 -0.5 1 1"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <PatternGlyph shape={value} />
+                  </svg>
+                </ToggleGroupItem>
+              </Tooltip.Trigger>
+              <Tooltip.Portal>
+                <Tooltip.Content
+                  sideOffset={5}
+                  collisionPadding={6}
+                  className="pattern-tooltip"
+                >
+                  {t(shapeNames[value])}
+                </Tooltip.Content>
+              </Tooltip.Portal>
+            </Tooltip.Root>
+          ))}
+        </ToggleGroup>
+      </div>
+    </Tooltip.Provider>
   );
 }

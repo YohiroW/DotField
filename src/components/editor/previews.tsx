@@ -41,34 +41,36 @@ export function PresetPreview({
   return <canvas ref={ref} />;
 }
 
-export function AssetPreview({
+export function AssetThumbnail({
   asset,
   color,
+  label,
 }: {
   asset: Asset;
   color: string;
+  label?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { x, y, w: width, h: height } = assetBox(asset);
   useEffect(() => {
     let live = true;
     assetImage(asset, color)
       .then((im) => {
         if (!live || !ref.current) return;
-        const b = assetBox(asset),
-          c = ref.current;
+        const c = ref.current;
         c.width = 160;
         c.height = 112;
         const ctx = c.getContext("2d")!,
-          ratio = Math.min(140 / b.w, 92 / b.h),
-          w = b.w * ratio,
-          h = b.h * ratio;
+          ratio = Math.min(140 / width, 92 / height),
+          w = width * ratio,
+          h = height * ratio;
         ctx.clearRect(0, 0, 160, 112);
         ctx.drawImage(
           im,
-          b.x,
-          b.y,
-          b.w,
-          b.h,
+          x,
+          y,
+          width,
+          height,
           (160 - w) / 2,
           (112 - h) / 2,
           w,
@@ -84,10 +86,41 @@ export function AssetPreview({
     return () => {
       live = false;
     };
-  }, [asset, color]);
+  }, [
+    asset.data,
+    asset.kind,
+    asset.width,
+    asset.height,
+    x,
+    y,
+    width,
+    height,
+    color,
+  ]);
+  return (
+    <canvas
+      ref={ref}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className={label ? undefined : "checker"}
+    />
+  );
+}
+
+export function AssetPreview({
+  asset,
+  color,
+}: {
+  asset: Asset;
+  color: string;
+}) {
   return (
     <div className="asset-preview checker">
-      <canvas ref={ref} aria-label={t("Current pattern cell")} />
+      <AssetThumbnail
+        asset={asset}
+        color={color}
+        label={t("Current pattern cell")}
+      />
       <span>
         {asset.kind.toUpperCase()} · {Math.round(assetBox(asset).w)} ×{" "}
         {Math.round(assetBox(asset).h)}

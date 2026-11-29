@@ -640,19 +640,19 @@ export function Workbench() {
     });
   const loadPattern = async (file: File) => {
     if (!active) return;
-    const layerId = active!.id;
+    const layerId = active.id;
     setBusy(true);
     try {
-      if (project.assets.length >= 32)
-        throw Error("A project can contain up to 32 assets.");
       const a = await readAsset(file);
       apply((p) => {
-        p.assets.push(a);
         const l = p.layers.find((l) => l.id === layerId);
-        if (l?.kind === "dots") {
-          l.assetId = a.id;
-          l.shape = "custom";
-        }
+        if (l?.kind !== "dots")
+          throw Error("The pattern layer no longer exists.");
+        if (p.assets.length >= 32)
+          throw Error("A project can contain up to 32 assets.");
+        p.assets.push(a);
+        l.assetId = a.id;
+        l.shape = "custom";
       });
       notify("Imported {name} · Uses the layer color", { name: a.name });
     } catch (e) {

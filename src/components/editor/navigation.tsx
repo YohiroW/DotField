@@ -25,29 +25,48 @@ import {
 
 export function InspectorSection({
   title,
+  summary,
+  action,
   children,
   defaultOpen = false,
   nested = false,
 }: {
   title: string;
+  summary?: string;
+  action?: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
   nested?: boolean;
 }) {
   const Heading = nested ? "h4" : "h3";
+  const heading = (
+    <Heading>
+      <CollapsibleTrigger asChild>
+        <Button variant="ghost" className="section-disclosure">
+          <ChevronRight size={13} aria-hidden="true" />
+          {title}
+          {summary && (
+            <span className="section-summary" title={summary}>
+              {summary}
+            </span>
+          )}
+        </Button>
+      </CollapsibleTrigger>
+    </Heading>
+  );
   return (
     <Collapsible
       defaultOpen={defaultOpen}
       className={nested ? "inspector-subsection" : "inspector-section"}
     >
-      <Heading>
-        <CollapsibleTrigger asChild>
-          <Button variant="ghost" className="section-disclosure">
-            <ChevronRight size={13} aria-hidden="true" />
-            {title}
-          </Button>
-        </CollapsibleTrigger>
-      </Heading>
+      {action ? (
+        <div className="section-heading-row">
+          {heading}
+          {action}
+        </div>
+      ) : (
+        heading
+      )}
       <CollapsibleContent className="section-content">
         {children}
       </CollapsibleContent>

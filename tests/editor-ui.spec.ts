@@ -65,7 +65,7 @@ test("canvas settings stay independent and proportions reflect the actual docume
   await expect(page.locator(".loading-overlay")).toHaveCount(0);
   await expect(
     page.locator(".inspector-scroll").getByRole("heading").first(),
-  ).toHaveText("Pattern");
+  ).toContainText("Pattern");
   await expect(
     page.getByRole("button", { name: "Image contour", exact: true }),
   ).toHaveAttribute("aria-expanded", "false");

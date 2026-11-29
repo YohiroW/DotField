@@ -1,4 +1,6 @@
 import { PatternPicker } from "./pattern-picker";
+import { shapeNames } from "@/shapes";
+import { SelectionList } from "./selection-list";
 import { CoordinateParameter } from "./coordinate-parameter";
 import { useContext } from "react";
 import { t, localizedName } from "@/i18n";
@@ -11,13 +13,13 @@ import { EditContext, NumericParameter, OptionField } from "./controls";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { Asset, Layer, Project } from "@/model";
-import { Plus, RotateCcw, Shuffle, Upload } from "lucide-react";
+import { Check, Plus, RotateCcw, Shuffle } from "lucide-react";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { InspectorSection } from "./navigation";
-import { AssetPreview } from "./previews";
+import { AssetPreview, AssetThumbnail } from "./previews";
 
 export function LayerInspector({
   active,
@@ -39,38 +41,61 @@ export function LayerInspector({
   importPattern: () => void;
 }) {
   const { begin, end } = useContext(EditContext);
+  const patterns = project.assets.filter((item) => item.purpose !== "picture");
+  const selectedAsset = active.shape === "custom" ? asset : undefined;
+  const patternName = selectedAsset?.name || t(shapeNames[active.shape]);
   return (
     <>
-      <InspectorSection title={t("Pattern")} defaultOpen>
+      <InspectorSection title={t("Pattern")} summary={patternName} defaultOpen>
         <PatternPicker
           shape={active.shape}
-          assetName={asset?.name}
-          busy={busy}
           onSelect={(shape) => setLayer({ shape })}
-          onImport={importPattern}
         />
         <InspectorSection
           nested
-          title={t("Pattern library")}
-          key={active.shape}
-          defaultOpen={active.shape === "custom"}
+          title={t("Pattern library ({count})", { count: patterns.length })}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="pattern-import"
+              aria-label={t("Import pattern…")}
+              onClick={importPattern}
+              disabled={busy}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t("Import…")}
+            </Button>
+          }
         >
-          <Button
-            variant="ghost"
-            size="content"
-            className="upload-pattern"
-            disabled={busy}
-            onClick={importPattern}
-          >
-            <Upload size={15} />
-            <span>
-              {active.shape === "custom" && asset
-                ? asset.name
-                : t("Import pattern")}
-              <small>{t("SVG or transparent PNG · Single-color shape")}</small>
-            </span>
-            <Plus size={13} />
-          </Button>
+          {patterns.length ? (
+            <SelectionList
+              label={t("Pattern library")}
+              className="pattern-assets"
+              value={selectedAsset?.id ?? ""}
+              onSelect={(assetId) => setLayer({ assetId, shape: "custom" })}
+            >
+              {patterns.map((item) => (
+                <ToggleGroupItem
+                  key={item.id}
+                  value={item.id}
+                  data-row-id={item.id}
+                  title={item.name || t("Custom")}
+                  className="pattern-asset"
+                >
+                  <AssetThumbnail asset={item} color={active.color} />
+                  <span className="truncate">{item.name || t("Custom")}</span>
+                  {item.id === selectedAsset?.id && (
+                    <Check size={15} aria-hidden="true" />
+                  )}
+                </ToggleGroupItem>
+              ))}
+            </SelectionList>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {t("Import an SVG or transparent PNG.")}
+            </p>
+          )}
           {active.shape === "custom" && asset && (
             <>
               <AssetPreview asset={asset} color={active.color} />
@@ -92,23 +117,6 @@ export function LayerInspector({
                 )}
               </div>
             </>
-          )}
-          {project.assets.length > 0 && (
-            <OptionField
-              label={t("Assets")}
-              value={active.assetId || ""}
-              onChange={(v) => {
-                if (v) setLayer({ assetId: v, shape: "custom" });
-              }}
-              options={{
-                "": t("Choose an asset"),
-                ...Object.fromEntries(
-                  project.assets
-                    .filter((a) => a.purpose !== "picture")
-                    .map((a) => [a.id, a.name]),
-                ),
-              }}
-            />
           )}
         </InspectorSection>
         <NumericParameter

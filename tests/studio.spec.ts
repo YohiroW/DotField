@@ -100,6 +100,7 @@ test("custom SVG and PNG, crop, standalone export, invalid SVG rejection", async
     page.getByText("Imported hole.svg · Uses the layer color", { exact: true }),
   ).toBeVisible();
   await expect(page.locator(".canvas-error")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Pattern library \(/ }).click();
   await page
     .getByRole("button", { name: "Trim transparent padding", exact: true })
     .click();
@@ -163,7 +164,7 @@ test("custom SVG and PNG, crop, standalone export, invalid SVG rejection", async
       ),
     });
   await expect(page.getByRole("alert")).toContainText("unsupported");
-  await expect(page.locator(".upload-pattern")).toContainText("alpha.png");
+  await expect(page.locator(".section-summary")).toContainText("alpha.png");
 });
 test("renderer keeps SVG and Canvas appearance aligned", async ({ page }) => {
   await page.goto("/");
@@ -379,7 +380,7 @@ test("project import restores materials and rejects invalid projects", async ({
       buffer: Buffer.from(json),
     });
   await expect(page.getByLabel("Project name")).toHaveValue("My stars");
-  await expect(page.locator(".upload-pattern")).toContainText(
+  await expect(page.locator(".section-summary")).toContainText(
     "four-point-star.svg",
   );
   await page
