@@ -111,6 +111,8 @@ export interface PatternSequence {
   marks: string[];
 }
 
+export const GRID_OFFSET_LIMIT = 200;
+
 export interface Layer {
   randomLayer?: true;
   randomSequence?: PatternSequence;

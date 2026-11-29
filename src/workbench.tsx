@@ -3,6 +3,7 @@ import { SourceComparison } from "@/components/editor/source-comparison";
 import { ArtboardRulers } from "@/components/editor/artboard-rulers";
 import { CircleDot, Columns2, PenLine } from "lucide-react";
 import { useArtworkGeometry } from "@/components/editor/use-artwork-geometry";
+import { CanvasPositionHandle } from "@/components/editor/canvas-position-handle";
 import { CanvasController } from "@/components/editor/canvas-controller";
 import { RowDeleteReveal } from "@/components/editor/row-delete-reveal";
 import { SelectionList } from "@/components/editor/selection-list";
@@ -48,7 +49,6 @@ import {
   Redo2,
   X,
   Move,
-  Crosshair,
 } from "lucide-react";
 import {
   type Project,
@@ -250,6 +250,14 @@ export function Workbench() {
     }
     transaction.current = null;
   };
+  const cancelEdit = useCallback(() => {
+    const previous = transaction.current;
+    transaction.current = null;
+    if (previous) {
+      projectRef.current = previous;
+      setProject(previous);
+    }
+  }, []);
   const apply = useCallback((mutate: (p: Project) => void) => {
     const before = projectRef.current,
       next: Project = {
@@ -941,11 +949,7 @@ export function Workbench() {
     };
     const cancel = () => {
       cleanup();
-      if (transaction.current) {
-        projectRef.current = transaction.current;
-        setProject(transaction.current);
-        transaction.current = null;
-      }
+      cancelEdit();
       if (el.hasPointerCapture(e.pointerId))
         el.releasePointerCapture(e.pointerId);
     };
@@ -962,7 +966,7 @@ export function Workbench() {
     window.addEventListener("keydown", key);
   };
   const pointerStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if (e.button !== 1 && (e.target as HTMLElement).closest("button")) return;
     const el = e.currentTarget;
     if (
       tool === "select" &&
@@ -1015,40 +1019,6 @@ export function Workbench() {
         el.addEventListener("pointercancel", up);
         return;
       }
-    }
-    if (
-      tool === "select" &&
-      activeField &&
-      ["radial", "rings"].includes(activeField.kind) &&
-      stage.current?.contains(e.target as Node)
-    ) {
-      e.preventDefault();
-      begin();
-      el.setPointerCapture(e.pointerId);
-      const fieldKey = activeField.id,
-        layerKey = active!.id;
-      const change = (ev: PointerEvent | React.PointerEvent) => {
-        const r = stage.current!.getBoundingClientRect();
-        apply((p) => {
-          const f = dotLayer(p, layerKey).fields.find((f) => f.id === fieldKey);
-          if (f) {
-            f.x = clamp((ev.clientX - r.left) / r.width);
-            f.y = clamp((ev.clientY - r.top) / r.height);
-          }
-        });
-      };
-      change(e);
-      const move = (ev: PointerEvent) => change(ev),
-        up = () => {
-          end();
-          el.removeEventListener("pointermove", move);
-          el.removeEventListener("pointerup", up);
-          el.removeEventListener("pointercancel", up);
-        };
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
-      return;
     }
     if (tool === "pan" || e.button === 1) {
       e.preventDefault();
@@ -1667,27 +1637,26 @@ export function Workbench() {
                           setTool("select");
                           return;
                         }
-                        const previous = transaction.current;
-                        transaction.current = null;
-                        if (previous) {
-                          projectRef.current = previous;
-                          setProject(previous);
-                        }
+                        cancelEdit();
                       }}
                     />
                   )}
-                {activeField &&
-                  ["radial", "rings"].includes(activeField.kind) &&
-                  tool === "select" && (
-                    <div
-                      className="field-handle"
-                      style={{
-                        left: activeField.x * 100 + "%",
-                        top: activeField.y * 100 + "%",
-                      }}
-                    >
-                      <Crosshair size={24} />
-                    </div>
+                {active &&
+                  tool === "select" &&
+                  (activeField
+                    ? ["radial", "rings"].includes(activeField.kind)
+                    : active.visible && !comparing) && (
+                    <CanvasPositionHandle
+                      key={activeField?.id ?? active.id}
+                      layer={active}
+                      field={activeField}
+                      width={project.width}
+                      height={project.height}
+                      displayScale={displayScale}
+                      setLayer={setLayer}
+                      setField={setField}
+                      cancel={cancelEdit}
+                    />
                   )}
                 {(geometryResult.error || renderError) && (
                   <div className="canvas-error">

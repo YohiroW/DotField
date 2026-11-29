@@ -254,6 +254,8 @@ export const zhCN: Record<string, string> = {
   "Minimum size": "最小尺寸",
   "Maximum size": "最大尺寸",
   "Tone curve": "明暗曲线",
+  "Move grid origin": "移动网格原点",
+  "Move field center": "移动场中心",
   "Position offset": "位置偏移",
   Appearance: "外观",
   "Layer color": "图层颜色",

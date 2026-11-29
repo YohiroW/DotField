@@ -527,10 +527,15 @@
   );
   background-size: 16px 16px;
 }
+.canvas-position-control {
+  position: absolute;
+  inset: 0;
+}
 .field-handle {
   position: absolute;
   transform: translate(-50%, -50%);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
   width: 32px;
   height: 32px;
   display: flex;

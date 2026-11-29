@@ -17,6 +17,7 @@ import {
   gridNames,
   type Asset,
   type Layer,
+  GRID_OFFSET_LIMIT,
   type Project,
 } from "@/model";
 import { Check, Plus, RotateCcw, Shuffle } from "lucide-react";
@@ -215,8 +216,8 @@ export function LayerInspector({
         <CoordinateParameter
           label={t("Position offset")}
           value={{ x: active.offsetX, y: active.offsetY }}
-          min={-200}
-          max={200}
+          min={-GRID_OFFSET_LIMIT}
+          max={GRID_OFFSET_LIMIT}
           unit="px"
           onChange={(axis, value) =>
             setLayer(axis === "x" ? { offsetX: value } : { offsetY: value })
