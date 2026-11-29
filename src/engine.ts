@@ -200,11 +200,62 @@ function spiralLayout(l: Layer, p: Project) {
   return { pitch, length, segments, followTangent };
 }
 
+// Six extra sites per ring give roughly the same spacing around and between rings.
+function diskLayout(l: Layer, p: Project) {
+  const radius = Math.min(p.width, p.height) * (l.radialRadius ?? 0.45);
+  const rings = Math.max(1, Math.round(radius / l.spacing));
+  const count =
+    l.grid === "concentric"
+      ? 1 + 3 * rings * (rings + 1)
+      : Math.max(2, Math.round(Math.PI * (radius / l.spacing) ** 2));
+  return { radius, rings, count };
+}
+const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
 function visitSites(
   l: Layer,
   p: Project,
   visit: (x: number, y: number, i: number, j: number, rotation: number) => void,
 ) {
+  if (l.grid === "concentric" || l.grid === "sunflower") {
+    const { radius, rings, count } = diskLayout(l, p);
+    const phase = (l.angle * Math.PI) / 180;
+    const place = (r: number, theta: number, i: number, j: number) => {
+      const a = phase + theta;
+      visit(
+        p.width / 2 + l.offsetX + r * Math.cos(a),
+        p.height / 2 + l.offsetY + r * Math.sin(a),
+        i,
+        j,
+        (a * 180) / Math.PI + 90,
+      );
+    };
+    if (l.grid === "sunflower") {
+      for (let i = 0; i < count; i++) {
+        place(
+          radius * Math.sqrt(i / (count - 1)),
+          (i * goldenAngle) % (2 * Math.PI),
+          i,
+          0,
+        );
+      }
+    } else {
+      place(0, 0, 0, 0);
+      for (let ring = 1; ring <= rings; ring++) {
+        const sites = 6 * ring;
+        for (let i = 0; i < sites; i++) {
+          place(
+            (radius * ring) / rings,
+            ((i + 0.5 * (ring % 2)) * 2 * Math.PI) / sites,
+            i,
+            ring,
+          );
+        }
+      }
+    }
+    return;
+  }
+
   if (l.grid === "spiral") {
     const { pitch, length, segments, followTangent } = spiralLayout(l, p);
     const phase = (l.angle * Math.PI) / 180;
@@ -243,6 +294,8 @@ function visitSites(
 export function estimate(p: Project) {
   return p.layers.reduce((n, l) => {
     if (!l.visible || l.kind === "image") return n;
+    if (l.grid === "concentric" || l.grid === "sunflower")
+      return n + diskLayout(l, p).count;
     if (l.grid === "spiral") return n + spiralLayout(l, p).segments + 1;
     const b = bounds(l, p);
     return n + (b.i1 - b.i0 + 1) * (b.j1 - b.j0 + 1);
@@ -309,9 +362,13 @@ export function generate(
             size += (control.diameter! - size) * influence;
           else {
             let delta = control.rotation - l.rotation - rotation;
-            // A spiral's tangent accumulates full turns. Interpolate the visible
-            // angle so a local rotation does not twist once per spiral winding.
-            if (l.grid === "spiral" && l.spiral?.followTangent) {
+            // Tangents may cross the angle seam. Move toward the local target
+            // along the shortest arc.
+            if (
+              (l.grid === "spiral" && l.spiral?.followTangent) ||
+              l.grid === "concentric" ||
+              l.grid === "sunflower"
+            ) {
               delta = (((delta % 360) + 540) % 360) - 180;
             }
             rotation += delta * influence;

@@ -1449,9 +1449,13 @@
 .pattern-picker {
   container-type: inline-size;
 }
+.grid-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .pattern-strip {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .pattern-strip [role="radio"] {
   min-height: 32px;

@@ -18,7 +18,9 @@ test("dice adds one layer, rerolls in place and restores each roll through histo
   const canvas = page.getByLabel("Live artwork preview");
   const pixels = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   await add.click();
-  await expect(page.locator(".artboard-meta")).toContainText("Added random layer");
+  await expect(page.locator(".artboard-meta")).toContainText(
+    "Added random layer",
+  );
   await expect(page.locator(".toast")).toHaveCount(0);
   const first = await saved(page);
   const firstFrame = await pixels();
@@ -151,89 +153,102 @@ test("an eight-layer project can replace its existing random layer", async ({
   expect(result.layers[3].id).toBe(project.layers[3].id);
 });
 
-test("edits a spiral on a landscape canvas, reopens it and aligns SVG and PNG", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(page.locator(".local-label")).toHaveText("Saved on this device");
-  const project = await page.evaluate(async () => {
-    const m = await import("/src/model.ts" as string);
-    const p = m.blank();
-    p.width = 640;
-    p.height = 360;
-    p.assets = [
-      {
-        id: "dash",
-        name: "Dash",
-        kind: "svg",
-        width: 24,
-        height: 8,
-        data: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 8"><rect width="24" height="8"/></svg>',
-      },
-    ];
-    Object.assign(p.layers[0], {
-      shape: "custom",
-      assetId: "dash",
-      fields: [m.field("uniform")],
-    });
-    return JSON.stringify(p);
-  });
-  await page
-    .locator("input[type=file]")
-    .nth(1)
-    .setInputFiles({
-      name: "landscape.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(project),
-    });
-  await page.getByRole("radio", { name: "Spiral", exact: true }).click();
-  const turns = page.getByLabel("Turns", { exact: true });
-  const artwork = page.getByLabel("Live artwork preview");
-  const image = () => artwork.evaluate((c: HTMLCanvasElement) => c.toDataURL());
-  await expect(page.locator(".local-label")).toHaveText("Saved on this device");
-  const old = await image();
-  await turns.fill("7");
-  await turns.press("Tab");
-  await expect.poll(image).not.toBe(old);
-  await expect(page.locator(".local-label")).toHaveText("Saved on this device");
-  await page.reload();
-  await expect(turns).toHaveValue("7");
-  const difference = await page.evaluate(async () => {
-    const { loadLocal, validateProject } = await import(
-      "/src/storage.ts" as string
+for (const [layout, parameter, editedValue] of [
+  ["Spiral", "Turns", "7"],
+  ["Concentric grid", "Radius (% of short side)", "33"],
+  ["Sunflower grid", "Radius (% of short side)", "38"],
+]) {
+  test(`edits ${layout} on a landscape canvas, reopens it and aligns SVG and PNG`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator(".local-label")).toHaveText(
+      "Saved on this device",
     );
-    const p = await validateProject(await loadLocal());
-    const { generate } = await import("/src/engine.ts" as string);
-    const { exportSvg, exportPng, paint } = await import(
-      "/src/render.ts" as string
+    const project = await page.evaluate(async () => {
+      const m = await import("/src/model.ts" as string);
+      const p = m.blank();
+      p.width = 640;
+      p.height = 360;
+      p.assets = [
+        {
+          id: "dash",
+          name: "Dash",
+          kind: "svg",
+          width: 24,
+          height: 8,
+          data: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 8"><rect width="24" height="8"/></svg>',
+        },
+      ];
+      Object.assign(p.layers[0], {
+        shape: "custom",
+        assetId: "dash",
+        fields: [m.field("uniform")],
+      });
+      return JSON.stringify(p);
+    });
+    await page
+      .locator("input[type=file]")
+      .nth(1)
+      .setInputFiles({
+        name: "landscape.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(project),
+      });
+    await page.getByRole("radio", { name: layout, exact: true }).click();
+    const setting = page.getByLabel(parameter, { exact: true });
+    const artwork = page.getByLabel("Live artwork preview");
+    const image = () =>
+      artwork.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    await expect(page.locator(".local-label")).toHaveText(
+      "Saved on this device",
     );
-    const g = generate(p);
-    const ref = document.createElement("canvas");
-    await paint(ref, p, g, p.width, p.height);
-    const pixels = ref
-      .getContext("2d")!
-      .getImageData(0, 0, p.width, p.height).data;
-    const differences = [];
-    for (const blob of [
-      await exportPng(p, g, 1),
-      new Blob([await exportSvg(p, g)], { type: "image/svg+xml" }),
-    ]) {
-      const url = URL.createObjectURL(blob);
-      const im = new Image();
-      im.src = url;
-      await im.decode();
-      ref.getContext("2d")!.drawImage(im, 0, 0);
-      const data = ref
+    const old = await image();
+    await setting.fill(editedValue);
+    await setting.press("Tab");
+    await expect.poll(image).not.toBe(old);
+    await expect(page.locator(".local-label")).toHaveText(
+      "Saved on this device",
+    );
+    await page.reload();
+    await expect(setting).toHaveValue(editedValue);
+    const difference = await page.evaluate(async () => {
+      const { loadLocal, validateProject } = await import(
+        "/src/storage.ts" as string
+      );
+      const p = await validateProject(await loadLocal());
+      const { generate } = await import("/src/engine.ts" as string);
+      const { exportSvg, exportPng, paint } = await import(
+        "/src/render.ts" as string
+      );
+      const g = generate(p);
+      const ref = document.createElement("canvas");
+      await paint(ref, p, g, p.width, p.height);
+      const pixels = ref
         .getContext("2d")!
         .getImageData(0, 0, p.width, p.height).data;
-      differences.push(
-        data.reduce((sum, v, i) => sum + Math.abs(v - pixels[i]), 0) /
-          data.length,
-      );
-      URL.revokeObjectURL(url);
-    }
-    return differences;
+      const differences = [];
+      for (const blob of [
+        await exportPng(p, g, 1),
+        new Blob([await exportSvg(p, g)], { type: "image/svg+xml" }),
+      ]) {
+        const url = URL.createObjectURL(blob);
+        const im = new Image();
+        im.src = url;
+        await im.decode();
+        ref.getContext("2d")!.drawImage(im, 0, 0);
+        const data = ref
+          .getContext("2d")!
+          .getImageData(0, 0, p.width, p.height).data;
+        differences.push(
+          data.reduce((sum, v, i) => sum + Math.abs(v - pixels[i]), 0) /
+            data.length,
+        );
+        URL.revokeObjectURL(url);
+      }
+      return differences;
+    });
+    expect(difference[0]).toBe(0);
+    expect(difference[1]).toBeLessThan(2);
   });
-  expect(difference[0]).toBe(0);
-  expect(difference[1]).toBeLessThan(2);
-});
+}

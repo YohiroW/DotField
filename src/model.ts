@@ -101,10 +101,19 @@ export const gridNames = {
   square: "Square grid",
   hex: "Staggered grid",
   spiral: "Spiral",
+  concentric: "Concentric grid",
+  sunflower: "Sunflower grid",
 } as const;
+
+export interface PatternSequence {
+  // Families drawn in the current shuffle and the three most recent stamp IDs.
+  families: string[];
+  marks: string[];
+}
 
 export interface Layer {
   randomLayer?: true;
+  randomSequence?: PatternSequence;
   customName?: boolean;
   attachment?: {
     pictureId: string;
@@ -125,6 +134,7 @@ export interface Layer {
   assetId?: string;
   grid: keyof typeof gridNames;
   spiral?: SpiralSettings;
+  radialRadius?: number; // Fraction of the shorter side for circular grids.
   spacing: number;
   angle: number;
   offsetX: number;

@@ -1,12 +1,7 @@
 import { clamp, estimate, MAX_CANDIDATE_CELLS, seeded } from "./engine";
-import { field, layer, type Project, type Layer } from "./model";
-
-export const patternNames = [
-  "Offset rings",
-  "Diagonal waves",
-  "Folded squares",
-  "Spiral",
-] as const;
+import { layer, type PatternSequence, type Project, type Layer } from "./model";
+import { recipes, patternNames, type Draw } from "./pattern-recipes";
+export { patternNames } from "./pattern-recipes";
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((start) => {
@@ -20,12 +15,22 @@ export function generatePattern(
   project: Project,
   seed: number,
   previous?: string,
+  sequence?: PatternSequence,
 ): Layer {
   const random = seeded(seed);
   const between = (low: number, high: number) => low + random() * (high - low);
   const pick = <T>(values: readonly T[]) =>
     values[Math.floor(random() * values.length)];
-  const name = pick(patternNames.filter((item) => item !== previous));
+  const used =
+    sequence && sequence.families.length < patternNames.length
+      ? sequence.families
+      : [];
+  const lastFamily = sequence?.families.at(-1) ?? previous;
+  const name = pick(
+    patternNames.filter((item) => item !== lastFamily && !used.includes(item)),
+  );
+  const recipe = recipes[name];
+  const draw: Draw = { range: between, pick };
   const paper = luminance(project.transparent ? "#ffffff" : project.background);
   const inks = [
     "#242923",
@@ -37,6 +42,12 @@ export function generatePattern(
     "#a9dcdd",
     "#ffffff",
     "#101010",
+    "#563889",
+    "#9a273d",
+    "#11656c",
+    "#2852a9",
+    "#dfceff",
+    "#bce887",
   ];
   const ink = pick(
     inks.filter((color) => {
@@ -47,61 +58,43 @@ export function generatePattern(
     }),
   );
   const shortSide = Math.min(project.width, project.height);
+  const recentMarks = sequence?.marks ?? [];
+  const marks = recipe.marks.filter((shape) => !recentMarks.includes(shape));
+  const stamps = project.assets.filter(
+    (asset) =>
+      asset.purpose !== "picture" && !recentMarks.includes("asset:" + asset.id),
+  );
   const dots = layer();
   dots.name = name;
   dots.color = ink;
   dots.grid = pick(["square", "hex"] as const);
-  dots.spacing = Math.round(clamp(shortSide / between(27, 54), 4, 120));
-  dots.angle = Math.round(between(-28, 28));
-  let diameterRatio = between(0.75, 1);
-  if (name === "Spiral") {
-    dots.grid = "spiral";
-    dots.spiral = {
-      turns: Math.round(between(3, 9) * 2) / 2,
-      radius: Math.round(between(34, 48)) / 100,
-      followTangent: true,
-    };
-    dots.shape = pick(["square", "diamond", "circle"] as const);
-    dots.fields = [field("uniform")];
-    diameterRatio = between(0.5, 0.84);
-  } else if (name === "Folded squares") {
-    dots.grid = "square";
-    dots.shape = "square";
-    const fold = field("line");
-    fold.x = 0.2;
-    fold.y = between(0.15, 0.85);
-    fold.scale = between(0.12, 0.36);
-    Object.assign(fold.line!, {
-      endX: 0.8,
-      endY: 1 - fold.y,
-      rotation: pick([-130, -100, 100, 130]),
-      target: "rotation",
-      infinite: true,
-    });
-    dots.fields = [field("uniform"), fold];
-    diameterRatio = between(0.72, 0.87);
-  } else {
-    const tone = field(name === "Offset rings" ? "rings" : "waves");
-    tone.x = between(0.12, 0.8);
-    tone.y = between(0.12, 0.8);
-    tone.angle = pick([-1, 1]) * Math.round(between(22, 68));
-    tone.frequency = between(2, 5);
-    tone.scale = 1;
-    tone.phase = random();
-    dots.gamma = between(1.5, 2.7);
-    dots.fields = [tone];
+  dots.angle = Math.round(between(-48, 48));
+  dots.rotation = pick([0, 0, dots.angle, 45, 90]);
+  dots.shape = pick(marks);
+  if (stamps.length && random() < 0.2) {
+    dots.shape = "custom";
+    dots.assetId = pick(stamps).id;
   }
+  Object.assign(dots, recipe.compose(draw, project));
+  dots.spacing = Math.round(
+    clamp(shortSide / between(...recipe.density), 4, 120),
+  );
+  const diameterRatio = between(...recipe.diameter);
 
   // Budget against the entire composition. Keep dot-to-spacing proportions as
   // density decreases. The caller checks the final candidate before committing.
   const available = MAX_CANDIDATE_CELLS - estimate(project);
   for (;;) {
-    dots.max = Math.max(1, Math.round(dots.spacing * diameterRatio));
+    dots.max = clamp(Math.round(dots.spacing * diameterRatio), 1, 160);
     const count = estimate({ ...project, layers: [dots] });
     if (count <= available || dots.spacing >= 120) break;
     dots.spacing = Math.min(120, Math.ceil(dots.spacing * 1.4));
   }
   return dots;
+}
+
+function markId(layer: Layer) {
+  return layer.shape === "custom" ? "asset:" + layer.assetId : layer.shape;
 }
 
 export function rollRandomLayer(
@@ -117,7 +110,20 @@ export function rollRandomLayer(
         layers: project.layers.filter((layer) => layer.id !== previous.id),
       }
     : project;
-  const result = generatePattern(base, seed, previous?.name);
+  const sequence = previous?.randomSequence ?? {
+    families: [],
+    marks: previous ? [markId(previous)] : [],
+  };
+  const result = generatePattern(base, seed, previous?.name, sequence);
+  result.randomSequence = {
+    families: [
+      ...(sequence.families.length < patternNames.length
+        ? sequence.families
+        : []),
+      result.name,
+    ],
+    marks: [...sequence.marks.slice(-2), markId(result)],
+  };
   result.randomLayer = true;
   if (previous) {
     result.id = previous.id;

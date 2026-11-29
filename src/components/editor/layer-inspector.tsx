@@ -12,7 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EditContext, NumericParameter, OptionField } from "./controls";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { defaultSpiral, type Asset, type Layer, type Project } from "@/model";
+import {
+  defaultSpiral,
+  gridNames,
+  type Asset,
+  type Layer,
+  type Project,
+} from "@/model";
 import { Check, Plus, RotateCcw, Shuffle } from "lucide-react";
 import {
   NativeSelect,
@@ -45,6 +51,7 @@ export function LayerInspector({
   const patterns = project.assets.filter((item) => item.purpose !== "picture");
   const selectedAsset = active.shape === "custom" ? asset : undefined;
   const patternName = selectedAsset?.name || t(shapeNames[active.shape]);
+  const rectangular = active.grid === "square" || active.grid === "hex";
   return (
     <>
       <InspectorSection title={t("Pattern")} summary={patternName} defaultOpen>
@@ -133,16 +140,31 @@ export function LayerInspector({
         <ToggleGroup
           type="single"
           aria-label={t("Grid")}
+          className="grid-picker"
           value={active.grid}
           onValueChange={(grid) => {
             if (grid === "spiral") setLayer({ grid, spiral });
-            else if (grid === "square" || grid === "hex") setLayer({ grid });
+            else if (Object.hasOwn(gridNames, grid))
+              setLayer({ grid: grid as Layer["grid"] });
           }}
         >
-          <ToggleGroupItem value="square">{t("Square grid")}</ToggleGroupItem>
-          <ToggleGroupItem value="hex">{t("Staggered grid")}</ToggleGroupItem>
-          <ToggleGroupItem value="spiral">{t("Spiral")}</ToggleGroupItem>
+          {Object.entries(gridNames).map(([value, label]) => (
+            <ToggleGroupItem key={value} value={value}>
+              {t(label)}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
+        {(active.grid === "sunflower" || active.grid === "concentric") && (
+          <NumericParameter
+            label={t("Radius (% of short side)")}
+            value={active.radialRadius ?? 0.45}
+            percent
+            min={0.05}
+            max={0.75}
+            step={0.01}
+            onChange={(radialRadius) => setLayer({ radialRadius })}
+          />
+        )}
         {active.grid === "spiral" && (
           <>
             <NumericParameter
@@ -175,7 +197,7 @@ export function LayerInspector({
           </>
         )}
         <NumericParameter
-          label={t(active.grid === "spiral" ? "Point spacing" : "Grid spacing")}
+          label={t(rectangular ? "Grid spacing" : "Point spacing")}
           value={active.spacing}
           min={4}
           max={120}
@@ -183,7 +205,7 @@ export function LayerInspector({
           onChange={(v) => setLayer({ spacing: v })}
         />
         <NumericParameter
-          label={t(active.grid === "spiral" ? "Start angle" : "Grid angle")}
+          label={t(rectangular ? "Grid angle" : "Start angle")}
           value={active.angle}
           min={-180}
           max={180}

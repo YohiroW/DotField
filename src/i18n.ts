@@ -1,3 +1,4 @@
+import { patternNames } from "./pattern-recipes";
 import { useSyncExternalStore } from "react";
 import { zhCN } from "./messages";
 
@@ -150,10 +151,8 @@ const legacyPresetNames = [
 ];
 
 const defaultNames = [
-  "Offset rings",
-  "Diagonal waves",
+  ...patternNames,
   "Folded squares",
-  "Spiral",
   "Untitled",
   "Halftone layer",
   ...legacyPresetNames,

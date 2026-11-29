@@ -40,6 +40,7 @@ export function useArtworkGeometry(project: Project) {
           project.height,
           l.grid,
           l.spiral,
+          l.radialRadius,
           l.spacing,
           l.angle,
           l.rotation,

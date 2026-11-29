@@ -8,9 +8,9 @@ Image processing, rendering, exports, and project storage happen locally in the 
 
 ## Features
 
-- Circle, square, diamond, triangle, hexagon, cross, and five-point star cells, plus custom SVG or transparent PNG patterns.
+- Twelve built-in stamps including circles, dashes, crescents, leaves, and chevrons, plus custom SVG or transparent PNG patterns.
 - Uniform, linear, radial, wave, ring, and noise fields, with independent strength and blending.
-- Square and staggered grids, with controls for spacing, rotation, size, and tone.
+- Square, staggered, spiral, concentric, and sunflower layouts, with controls for spacing, rotation, size, and tone.
 - Reproducible position, rotation, and size variation using a random seed.
 - Full-color PNG, JPEG, and WebP image layers with on-canvas movement and resizing.
 - Image contours for halftone backings and alpha-clipped overlays.
@@ -59,6 +59,8 @@ Desktop toolbar buttons toggle the layers and inspector panels. On narrow screen
 Use Tab to move between controls. With a layer or field selection row focused, Up/Down and Home/End navigate the list. Use **Ctrl/Cmd+Z** to undo and **Ctrl/Cmd+Shift+Z** to redo when focus is outside an input. Dialogs contain keyboard focus and return it to their trigger when closed.
 
 Use the dice immediately to the left of **Undo** to add a random pattern layer. Click again to reroll in place. Each roll is one undo step. Editing the layer, switching layers, or reopening the project prompts for confirmation before replacement. Duplicate a version you want to keep as a regular layer. On narrow screens, find the same command in **File**.
+
+The dice shuffle twelve compositions per round and draw each once. Each roll avoids the last three stamps and can use SVG or PNG marks from the project’s pattern library. The project saves the shuffle progress alongside the editable layer.
 
 ## Editing local detail
 

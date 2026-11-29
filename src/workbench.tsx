@@ -650,6 +650,7 @@ export function Workbench() {
       : current.name + " copy";
     if (l.kind === "dots") {
       delete l.randomLayer;
+      delete l.randomSequence;
       l.fields.forEach((f) => (f.id = uid()));
     }
     apply((p) =>

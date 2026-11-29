@@ -12,6 +12,11 @@ test("built-in patterns redraw the artwork, survive reload and export as vectors
     ["Hexagon", 6],
     ["Cross", 12],
     ["Star", 10],
+    ["Dash", 4],
+    ["Arch", 34],
+    ["Chevron", 6],
+    ["Leaf", 26],
+    ["Crescent", 38],
   ] as const) {
     const before = await image();
     const option = page.getByRole("radio", { name, exact: true });

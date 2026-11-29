@@ -1,4 +1,5 @@
-import { defaultJitter, type Project } from "./model";
+import { recipes, patternNames } from "./pattern-recipes";
+import { gridNames, defaultJitter, type Project } from "./model";
 import { cleanSvg, loadImage } from "./assets";
 import { shapeNames } from "./shapes";
 function db(): Promise<IDBDatabase> {
@@ -235,9 +236,31 @@ export async function validateProject(input: unknown): Promise<Project> {
     check(
       typeof l.shape === "string" &&
         Object.hasOwn(shapeNames, l.shape) &&
-        ["square", "hex", "spiral"].includes(l.grid),
+        typeof l.grid === "string" &&
+        Object.hasOwn(gridNames, l.grid),
       "Pattern or grid",
     );
+    if (l.radialRadius !== undefined)
+      check(number(l.radialRadius, 0.05, 0.75), "Grid radius");
+    if (l.randomSequence !== undefined) {
+      const seq = l.randomSequence;
+      check(
+        l.randomLayer &&
+          seq &&
+          Array.isArray(seq.families) &&
+          seq.families.length <= patternNames.length &&
+          seq.families.every(
+            (name) => typeof name === "string" && Object.hasOwn(recipes, name),
+          ) &&
+          new Set(seq.families).size === seq.families.length &&
+          Array.isArray(seq.marks) &&
+          seq.marks.length <= 3 &&
+          seq.marks.every(
+            (mark) => typeof mark === "string" && mark.length <= 110,
+          ),
+        "Invalid random layer",
+      );
+    }
     if (l.grid === "spiral" || l.spiral !== undefined) {
       check(
         l.spiral &&
