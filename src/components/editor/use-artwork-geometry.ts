@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Layer, Project } from "@/model";
-import { generate, estimate, type Geometry } from "@/engine";
+import {
+  generate,
+  estimate,
+  MAX_CANDIDATE_CELLS,
+  type Geometry,
+} from "@/engine";
 import { prepareProjectPhotoSamplers, type PixelCache } from "@/photo-sampling";
 
 export function useArtworkGeometry(project: Project) {
@@ -14,7 +19,7 @@ export function useArtworkGeometry(project: Project) {
   useEffect(() => {
     let cancelled = false;
     async function build() {
-      if (estimate(project) > 50000)
+      if (estimate(project) > MAX_CANDIDATE_CELLS)
         throw Error(
           "Over 50,000 candidate cells. Increase spacing or hide some layers.",
         );
@@ -34,6 +39,7 @@ export function useArtworkGeometry(project: Project) {
           project.width,
           project.height,
           l.grid,
+          l.spiral,
           l.spacing,
           l.angle,
           l.rotation,

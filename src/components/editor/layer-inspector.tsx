@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EditContext, NumericParameter, OptionField } from "./controls";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import type { Asset, Layer, Project } from "@/model";
+import { defaultSpiral, type Asset, type Layer, type Project } from "@/model";
 import { Check, Plus, RotateCcw, Shuffle } from "lucide-react";
 import {
   NativeSelect,
@@ -41,6 +41,7 @@ export function LayerInspector({
   importPattern: () => void;
 }) {
   const { begin, end } = useContext(EditContext);
+  const spiral = active.spiral ?? defaultSpiral();
   const patterns = project.assets.filter((item) => item.purpose !== "picture");
   const selectedAsset = active.shape === "custom" ? asset : undefined;
   const patternName = selectedAsset?.name || t(shapeNames[active.shape]);
@@ -134,14 +135,47 @@ export function LayerInspector({
           aria-label={t("Grid")}
           value={active.grid}
           onValueChange={(grid) => {
-            if (grid === "square" || grid === "hex") setLayer({ grid });
+            if (grid === "spiral") setLayer({ grid, spiral });
+            else if (grid === "square" || grid === "hex") setLayer({ grid });
           }}
         >
           <ToggleGroupItem value="square">{t("Square grid")}</ToggleGroupItem>
           <ToggleGroupItem value="hex">{t("Staggered grid")}</ToggleGroupItem>
+          <ToggleGroupItem value="spiral">{t("Spiral")}</ToggleGroupItem>
         </ToggleGroup>
+        {active.grid === "spiral" && (
+          <>
+            <NumericParameter
+              label={t("Turns")}
+              value={spiral.turns}
+              min={1}
+              max={16}
+              step={0.25}
+              onChange={(turns) => setLayer({ spiral: { ...spiral, turns } })}
+            />
+            <NumericParameter
+              label={t("Radius (% of short side)")}
+              value={spiral.radius}
+              percent
+              min={0.05}
+              max={0.75}
+              step={0.01}
+              onChange={(radius) => setLayer({ spiral: { ...spiral, radius } })}
+            />
+            <Label className="check-row">
+              <span>{t("Follow tangent")}</span>
+              <Checkbox
+                checked={spiral.followTangent}
+                aria-label={t("Follow tangent")}
+                onCheckedChange={(v) =>
+                  setLayer({ spiral: { ...spiral, followTangent: v === true } })
+                }
+              />
+            </Label>
+          </>
+        )}
         <NumericParameter
-          label={t("Grid spacing")}
+          label={t(active.grid === "spiral" ? "Point spacing" : "Grid spacing")}
           value={active.spacing}
           min={4}
           max={120}
@@ -149,7 +183,7 @@ export function LayerInspector({
           onChange={(v) => setLayer({ spacing: v })}
         />
         <NumericParameter
-          label={t("Grid angle")}
+          label={t(active.grid === "spiral" ? "Start angle" : "Grid angle")}
           value={active.angle}
           min={-180}
           max={180}

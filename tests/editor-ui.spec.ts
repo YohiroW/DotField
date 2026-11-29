@@ -484,6 +484,7 @@ test("desktop centers the file-through-export commands and keeps utilities on th
     "New from photo",
     "Presets",
     "Export",
+    "Add random pattern layer",
     "Undo",
     "Redo",
     "Theme",

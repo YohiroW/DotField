@@ -31,6 +31,7 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
+  Dice5,
   Download,
   Eye,
   EyeOff,
@@ -65,15 +66,17 @@ import {
   uid,
   labels,
   localController,
+  gridNames,
 } from "@/model";
 import { clamp } from "@/engine";
+import { rollRandomLayer } from "@/pattern-generation";
 import { paint, exportSvg, exportPng, download } from "@/render";
 import { readPicture, readAsset, cropAsset } from "@/assets";
 import { loadLocal, saveLocal, validateProject } from "@/storage";
 
 import { FileMenu, LanguageMenu } from "@/components/editor/navigation";
 import { ThemeMenu } from "@/components/editor/theme-menu";
-import { useCompactLayout } from "@/components/editor/use-compact-layout";
+import { useMediaQuery } from "@/components/editor/use-media-query";
 import {
   fieldIcons,
   EditContext,
@@ -104,6 +107,10 @@ const ArtworkDialog = React.lazy(
   () => import("./components/editor/artwork-dialog"),
 );
 
+const PatternDialog = React.lazy(
+  () => import("./components/editor/pattern-dialog"),
+);
+
 type CanvasTool =
   | "select"
   | "pan"
@@ -118,7 +125,10 @@ export function Workbench() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
-  const compact = useCompactLayout();
+  const compact = useMediaQuery("(max-width: 1100px)");
+  const diceInMenu = useMediaQuery(
+    "(max-width: 380px), (min-width: 560px) and (max-width: 650px) and (max-height: 560px)",
+  );
   const [leftOpen, setLeftOpen] = useState(true),
     [rightOpen, setRightOpen] = useState(true);
   const [compactPanel, setCompactPanel] = useState<
@@ -177,14 +187,30 @@ export function Workbench() {
     [fieldId, setFieldId] = useState<string | null>(null);
   const [ready, setReady] = useState(false),
     [saveStatus, setSaveStatus] = useState("Restoring…"),
-    [notice, setNotice] = useState<Notice | null>(null),
-    [modal, setModal] = useState<"presets" | "export" | null>(null),
+    [notice, setNotice] = useState<(Notice & { artboard?: boolean }) | null>(null),
+    [modal, setModal] = useState<"presets" | "export" | "pattern" | null>(null),
     [busy, setBusy] = useState(false);
+  // Only an uninterrupted run may replace a pattern without confirmation.
+  const lastRoll = useRef<Layer | null>(null);
+  const randomLayer = project.layers.find(
+    (l): l is Layer => l.kind === "dots" && l.randomLayer === true,
+  );
+  useEffect(() => {
+    const prior = lastRoll.current;
+    if (
+      prior &&
+      (selected !== prior.id ||
+        (prior !== randomLayer &&
+          JSON.stringify(prior) !== JSON.stringify(randomLayer)))
+    ) {
+      lastRoll.current = null;
+    }
+  }, [randomLayer, selected]);
   const layerNameInput = useRef<HTMLInputElement>(null);
-  const dialogOpener = useRef<HTMLButtonElement | null>(null);
+  const dialogOpener = useRef<HTMLElement | null>(null);
   const openDialog = (
-    which: "presets" | "export",
-    opener: HTMLButtonElement,
+    which: NonNullable<typeof modal>,
+    opener: HTMLElement,
   ) => {
     dialogOpener.current = opener;
     setModal(which);
@@ -259,10 +285,13 @@ export function Workbench() {
   }, []);
   const replace = (next: Project) =>
     apply((p) => {
+      lastRoll.current = null;
       delete p.customName;
       Object.assign(p, next);
     });
   const undo = () => {
+    lastRoll.current = null;
+    setNotice((message) => message?.artboard ? null : message);
     end();
     const prev = undoStack.current.pop();
     if (prev) {
@@ -273,6 +302,8 @@ export function Workbench() {
     }
   };
   const redo = () => {
+    lastRoll.current = null;
+    setNotice((message) => message?.artboard ? null : message);
     end();
     const next = redoStack.current.pop();
     if (next) {
@@ -555,6 +586,51 @@ export function Workbench() {
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }
+  const randomLabel = randomLayer
+    ? t("Reroll pattern in “{name}”", { name: localizedName(randomLayer) })
+    : t("Add random pattern layer");
+  const randomDisabled =
+    busy || !ready || (!randomLayer && project.layers.length >= 8);
+
+  function commitRoll() {
+    setModal(null);
+    try {
+      const candidate = rollRandomLayer(
+        project,
+        randomLayer,
+        crypto.getRandomValues(new Uint32Array(1))[0],
+      );
+      end();
+      apply((draft) => {
+        if (randomLayer) {
+          const index = draft.layers.findIndex((l) => l.id === randomLayer.id);
+          draft.layers[index] = candidate;
+        } else draft.layers.push(candidate);
+      });
+      lastRoll.current = candidate;
+      setSelected(candidate.id);
+      setFieldId(null);
+      setInspectorTab("selection");
+      setTool("select");
+      setCompareField(null);
+      if (compact) setCompactPanel(null);
+      setNotice({
+        kind: "success",
+        artboard: true,
+        key: randomLayer ? "Updated random layer “{name}”" : "Added random layer “{name}”",
+        values: { name: localizedName(candidate) },
+      });
+    } catch (error) {
+      reportFailure(errorMessage(error));
+    }
+  }
+  function requestRoll(opener: HTMLElement) {
+    if (randomDisabled) return;
+    if (randomLayer && (selected !== randomLayer.id || !lastRoll.current)) {
+      openDialog("pattern", opener);
+    } else commitRoll();
+  }
+
   const addLayer = () => {
     if (project.layers.length >= 8) return;
     const l = layer();
@@ -564,6 +640,7 @@ export function Workbench() {
     setFieldId(null);
     revealInspector();
   };
+
   const duplicateLayer = () => {
     if (!current || project.layers.length >= 8) return;
     const l = structuredClone(current);
@@ -571,7 +648,10 @@ export function Workbench() {
     l.name = current.customName
       ? t("{name} copy", { name: current.name })
       : current.name + " copy";
-    if (l.kind === "dots") l.fields.forEach((f) => (f.id = uid()));
+    if (l.kind === "dots") {
+      delete l.randomLayer;
+      l.fields.forEach((f) => (f.id = uid()));
+    }
     apply((p) =>
       p.layers.splice(p.layers.findIndex((x) => x.id === current.id) + 1, 0, l),
     );
@@ -1039,6 +1119,15 @@ export function Workbench() {
               }}
               onOpen={() => projectInput.current?.click()}
               onSave={saveFile}
+              randomCommand={
+                diceInMenu
+                  ? {
+                      label: randomLabel,
+                      disabled: randomDisabled,
+                      run: requestRoll,
+                    }
+                  : undefined
+              }
             />
             <Button
               variant="ghost"
@@ -1073,6 +1162,18 @@ export function Workbench() {
           </div>
           <div className="workspace-tools">
             <div className="history-tools">
+              {!diceInMenu && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title={randomLabel}
+                  aria-label={randomLabel}
+                  disabled={randomDisabled}
+                  onClick={(e) => requestRoll(e.currentTarget)}
+                >
+                  <Dice5 size={17} />
+                </Button>
+              )}
               <ToolButton
                 title={t("Undo")}
                 onClick={undo}
@@ -1133,6 +1234,8 @@ export function Workbench() {
                   if (e.target.value === "image") {
                     pictureReplace.current = null;
                     pictureInput.current?.click();
+                  } else if (e.target.value === "pattern") {
+                    requestRoll(e.currentTarget);
                   } else addLayer();
                 }}
               >
@@ -1141,6 +1244,9 @@ export function Workbench() {
                 </NativeSelectOption>
                 <NativeSelectOption value="dots">
                   {t("Halftone layer")}
+                </NativeSelectOption>
+                <NativeSelectOption value="pattern" disabled={randomDisabled}>
+                  {randomLabel}
                 </NativeSelectOption>
                 <NativeSelectOption value="image">
                   {t("Image layer")}
@@ -1206,6 +1312,9 @@ export function Workbench() {
                       <div className="layer-info">
                         <strong>{localizedName(l)}</strong>
                         <span>
+                          {l.kind === "dots" &&
+                            l.randomLayer &&
+                            t("Random layer") + " · "}
                           {l.kind === "image"
                             ? t("Image") +
                               " · " +
@@ -1221,11 +1330,7 @@ export function Workbench() {
                                   : "{count} fields · {grid}",
                                 {
                                   count: l.fields.length,
-                                  grid: t(
-                                    l.grid === "hex"
-                                      ? "Staggered grid"
-                                      : "Square grid",
-                                  ),
+                                  grid: t(gridNames[l.grid]),
                                 },
                               )}
                         </span>
@@ -1418,6 +1523,10 @@ export function Workbench() {
                         ? "Click to place a point · Esc to cancel"
                         : "Drag to draw a line · Esc to cancel",
                     )}
+                  </span>
+                ) : notice?.artboard ? (
+                  <span role="status" className="block max-w-[min(70vw,24rem)] truncate">
+                    {t(notice.key, notice.values)}
                   </span>
                 ) : (
                   <>
@@ -2032,7 +2141,7 @@ export function Workbench() {
             {t("Restoring your workspace…")}
           </div>
         )}
-        {notice && !modal && (
+        {notice && !notice.artboard && !modal && (
           <EditorNotice notice={notice} className="toast">
             <ToolButton
               title={t("Dismiss notification")}
@@ -2044,20 +2153,34 @@ export function Workbench() {
         )}
         {modal && (
           <React.Suspense>
-            <ArtworkDialog
-              modal={modal}
-              onClose={() => setModal(null)}
-              restoreFocus={() => dialogOpener.current?.focus()}
-              onPreset={applyPreset}
-              exportFile={exportFile}
-              project={project}
-              count={count}
-              busy={busy}
-              invalidGeometry={geometryResult.pending || !!geometryResult.error}
-              notice={notice}
-              pngScale={pngScale}
-              setPngScale={setPngScale}
-            />
+            {modal === "pattern" ? (
+              randomLayer && (
+                <PatternDialog
+                  name={localizedName(randomLayer)}
+                  hidden={!randomLayer.visible}
+                  onClose={() => setModal(null)}
+                  restoreFocus={() => dialogOpener.current?.focus()}
+                  onReplace={commitRoll}
+                />
+              )
+            ) : (
+              <ArtworkDialog
+                modal={modal}
+                onClose={() => setModal(null)}
+                restoreFocus={() => dialogOpener.current?.focus()}
+                onPreset={applyPreset}
+                exportFile={exportFile}
+                project={project}
+                count={count}
+                busy={busy}
+                invalidGeometry={
+                  geometryResult.pending || !!geometryResult.error
+                }
+                notice={notice}
+                pngScale={pngScale}
+                setPngScale={setPngScale}
+              />
+            )}
           </React.Suspense>
         )}
       </div>

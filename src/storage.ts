@@ -120,7 +120,15 @@ export async function validateProject(input: unknown): Promise<Project> {
         "Crop bounds",
       );
   }
+  let hasRandomLayer = false;
   for (const l of p.layers) {
+    if ("randomLayer" in l) {
+      check(
+        l.kind === "dots" && l.randomLayer === true && !hasRandomLayer,
+        "Invalid random layer",
+      );
+      hasRandomLayer = true;
+    }
     check(
       l.customName === undefined || typeof l.customName === "boolean",
       "Name",
@@ -227,9 +235,18 @@ export async function validateProject(input: unknown): Promise<Project> {
     check(
       typeof l.shape === "string" &&
         Object.hasOwn(shapeNames, l.shape) &&
-        ["square", "hex"].includes(l.grid),
+        ["square", "hex", "spiral"].includes(l.grid),
       "Pattern or grid",
     );
+    if (l.grid === "spiral" || l.spiral !== undefined) {
+      check(
+        l.spiral &&
+          number(l.spiral.turns, 1, 16) &&
+          number(l.spiral.radius, 0.05, 0.75) &&
+          typeof l.spiral.followTangent === "boolean",
+        "Spiral settings",
+      );
+    }
     if (l.shape === "custom")
       check(
         p.assets.some((a) => a.id === l.assetId),

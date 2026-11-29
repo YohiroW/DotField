@@ -58,6 +58,8 @@ Desktop toolbar buttons toggle the layers and inspector panels. On narrow screen
 
 Use Tab to move between controls. With a layer or field selection row focused, Up/Down and Home/End navigate the list. Use **Ctrl/Cmd+Z** to undo and **Ctrl/Cmd+Shift+Z** to redo when focus is outside an input. Dialogs contain keyboard focus and return it to their trigger when closed.
 
+Use the dice immediately to the left of **Undo** to add a random pattern layer. Click again to reroll in place. Each roll is one undo step. Editing the layer, switching layers, or reopening the project prompts for confirmation before replacement. Duplicate a version you want to keep as a regular layer. On narrow screens, find the same command in **File**.
+
 ## Editing local detail
 
 **Adjust a local area.** Select a halftone layer and choose **Place point controller** or **Draw line controller** in the canvas toolbar or under **Fields → Add field**. Click to place a point or drag to draw a line. Escape cancels placement. Enter places the default geometry for keyboard editing. Each placement selects the new field and returns to the selection tool.

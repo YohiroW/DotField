@@ -1,6 +1,7 @@
 import { createNoise2D } from "simplex-noise";
-import { localController, maxDotDiameter } from "./model";
+import { defaultSpiral, localController, maxDotDiameter } from "./model";
 import type { Project, Layer, Field, Blend } from "./model";
+export const MAX_CANDIDATE_CELLS = 50000;
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n));
 export function seeded(seed: number) {
   let a = seed | 0;
@@ -185,9 +186,64 @@ function bounds(l: Layer, p: Project) {
     j1: Math.ceil((Math.max(...q.map((a) => a[1])) + pad - l.offsetY) / dy) + 1,
   };
 }
+// Arc length of r = pitch * theta, measured in units of pitch.
+function spiralLength(theta: number) {
+  return (theta * Math.hypot(1, theta) + Math.asinh(theta)) / 2;
+}
+
+function spiralLayout(l: Layer, p: Project) {
+  const { turns, radius, followTangent } = l.spiral ?? defaultSpiral();
+  const end = 2 * Math.PI * turns;
+  const pitch = (radius * Math.min(p.width, p.height)) / end;
+  const length = spiralLength(end);
+  const segments = Math.max(1, Math.round((length * pitch) / l.spacing));
+  return { pitch, length, segments, followTangent };
+}
+
+function visitSites(
+  l: Layer,
+  p: Project,
+  visit: (x: number, y: number, i: number, j: number, rotation: number) => void,
+) {
+  if (l.grid === "spiral") {
+    const { pitch, length, segments, followTangent } = spiralLayout(l, p);
+    const phase = (l.angle * Math.PI) / 180;
+    for (let i = 0; i <= segments; i++) {
+      const target = (length * i) / segments;
+      // Invert arc length so neighboring stamps keep an even distance along the curve.
+      let theta = Math.sqrt(2 * target);
+      for (let step = 0; step < 4; step++) {
+        theta -= (spiralLength(theta) - target) / Math.hypot(1, theta);
+      }
+      const angle = theta + phase;
+      const r = pitch * theta;
+      visit(
+        p.width / 2 + l.offsetX + r * Math.cos(angle),
+        p.height / 2 + l.offsetY + r * Math.sin(angle),
+        i,
+        0,
+        followTangent ? ((angle + Math.atan(theta)) * 180) / Math.PI : 0,
+      );
+    }
+    return;
+  }
+
+  const b = bounds(l, p);
+  for (let j = b.j0; j <= b.j1; j++)
+    for (let i = b.i0; i <= b.i1; i++) {
+      const x =
+        (i + (l.grid === "hex" && Math.abs(j % 2) === 1 ? 0.5 : 0)) *
+          l.spacing +
+        l.offsetX;
+      const y = j * b.dy + l.offsetY;
+      visit(b.cx + x * b.c - y * b.s, b.cy + x * b.s + y * b.c, i, j, 0);
+    }
+}
+
 export function estimate(p: Project) {
   return p.layers.reduce((n, l) => {
     if (!l.visible || l.kind === "image") return n;
+    if (l.grid === "spiral") return n + spiralLayout(l, p).segments + 1;
     const b = bounds(l, p);
     return n + (b.i1 - b.i0 + 1) * (b.j1 - b.j0 + 1);
   }, 0);
@@ -197,15 +253,14 @@ export function generate(
   photos?: ReadonlyMap<string, Sampler>,
 ): Geometry[] {
   const count = estimate(p);
-  if (count > 50000)
+  if (count > MAX_CANDIDATE_CELLS)
     throw Error(
       "Over 50,000 candidate cells. Increase spacing or hide some layers.",
     );
   return p.layers
     .filter((l): l is Layer => l.visible && l.kind !== "image")
     .map((l) => {
-      const b = bounds(l, p),
-        sample = layerSampler(l, p, photos),
+      const sample = layerSampler(l, p, photos),
         rotations = l.fields
           .filter((f) => f.enabled && rotates(f) && !localController(f))
           .map((f) => ({
@@ -224,59 +279,59 @@ export function generate(
         points: Instance[] = [];
       if (!hasBase && !locals.some(({ control }) => control.target === "size"))
         return { layer: l, points };
-      for (let j = b.j0; j <= b.j1; j++)
-        for (let i = b.i0; i <= b.i1; i++) {
-          const x0 =
-              (i + (l.grid === "hex" && Math.abs(j % 2) === 1 ? 0.5 : 0)) *
-                l.spacing +
-              l.offsetX,
-            y0 = j * b.dy + l.offsetY;
-          const baseX = b.cx + x0 * b.c - y0 * b.s,
-            baseY = b.cy + x0 * b.s + y0 * b.c;
-          const jitter = l.jitter?.enabled ? l.jitter : null;
-          const random = (channel: number) =>
-            cellRandom(jitter?.seed ?? 0, i, j, channel);
-          const distance = jitter
-            ? Math.sqrt(random(0)) * jitter.position * l.spacing
-            : 0;
-          const direction = jitter ? random(1) * Math.PI * 2 : 0;
-          const x = baseX + Math.cos(direction) * distance,
-            y = baseY + Math.sin(direction) * distance;
-          // Sample the original grid to preserve the authored field composition.
-          const t = sample(baseX, baseY);
-          let size = hasBase
-            ? Math.sqrt(l.min * l.min + t * (l.max * l.max - l.min * l.min)) *
-              (jitter ? 1 + (random(2) * 2 - 1) * jitter.size : 1)
-            : 0;
-          let rotation =
-            rotations.reduce(
-              (angle, f) => angle + f.amount * (f.sample(baseX, baseY) ?? 0),
-              0,
-            ) + (jitter?.rotation ? (random(3) * 2 - 1) * jitter.rotation : 0);
-          // Apply local targets to the finished base pattern, in field order.
-          for (const { control, strength, weight } of locals) {
-            const influence = (weight(baseX, baseY) ?? 0) * strength;
-            if (control.target === "size")
-              size += (control.diameter! - size) * influence;
-            else
-              rotation +=
-                (control.rotation - l.rotation - rotation) * influence;
+      visitSites(l, p, (baseX, baseY, i, j, pathRotation) => {
+        const jitter = l.jitter?.enabled ? l.jitter : null;
+        const random = (channel: number) =>
+          cellRandom(jitter?.seed ?? 0, i, j, channel);
+        const distance = jitter
+          ? Math.sqrt(random(0)) * jitter.position * l.spacing
+          : 0;
+        const direction = jitter ? random(1) * Math.PI * 2 : 0;
+        const x = baseX + Math.cos(direction) * distance,
+          y = baseY + Math.sin(direction) * distance;
+        // Sample the original grid to preserve the authored field composition.
+        const t = sample(baseX, baseY);
+        let size = hasBase
+          ? Math.sqrt(l.min * l.min + t * (l.max * l.max - l.min * l.min)) *
+            (jitter ? 1 + (random(2) * 2 - 1) * jitter.size : 1)
+          : 0;
+        let rotation =
+          pathRotation +
+          rotations.reduce(
+            (angle, f) => angle + f.amount * (f.sample(baseX, baseY) ?? 0),
+            0,
+          ) +
+          (jitter?.rotation ? (random(3) * 2 - 1) * jitter.rotation : 0);
+        // Apply local targets to the finished base pattern, in field order.
+        for (const { control, strength, weight } of locals) {
+          const influence = (weight(baseX, baseY) ?? 0) * strength;
+          if (control.target === "size")
+            size += (control.diameter! - size) * influence;
+          else {
+            let delta = control.rotation - l.rotation - rotation;
+            // A spiral's tangent accumulates full turns. Interpolate the visible
+            // angle so a local rotation does not twist once per spiral winding.
+            if (l.grid === "spiral" && l.spiral?.followTangent) {
+              delta = (((delta % 360) + 540) % 360) - 180;
+            }
+            rotation += delta * influence;
           }
-          const pad = (size * Math.SQRT2) / 2;
-          if (
-            size > 0.001 &&
-            x + pad >= 0 &&
-            y + pad >= 0 &&
-            x - pad <= p.width &&
-            y - pad <= p.height
-          )
-            points.push({
-              x,
-              y,
-              size,
-              rotation,
-            });
         }
+        const pad = (size * Math.SQRT2) / 2;
+        if (
+          size > 0.001 &&
+          x + pad >= 0 &&
+          y + pad >= 0 &&
+          x - pad <= p.width &&
+          y - pad <= p.height
+        )
+          points.push({
+            x,
+            y,
+            size,
+            rotation,
+          });
+      });
       return { layer: l, points };
     });
 }

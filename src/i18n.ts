@@ -150,6 +150,10 @@ const legacyPresetNames = [
 ];
 
 const defaultNames = [
+  "Offset rings",
+  "Diagonal waves",
+  "Folded squares",
+  "Spiral",
   "Untitled",
   "Halftone layer",
   ...legacyPresetNames,

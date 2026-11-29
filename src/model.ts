@@ -86,7 +86,25 @@ export const defaultJitter = (): Jitter => ({
   size: 0,
   seed: 618,
 });
+export interface SpiralSettings {
+  turns: number;
+  // Outer radius as a fraction of the shorter canvas side.
+  radius: number;
+  followTangent: boolean;
+}
+export const defaultSpiral = (): SpiralSettings => ({
+  turns: 5,
+  radius: 0.45,
+  followTangent: true,
+});
+export const gridNames = {
+  square: "Square grid",
+  hex: "Staggered grid",
+  spiral: "Spiral",
+} as const;
+
 export interface Layer {
+  randomLayer?: true;
   customName?: boolean;
   attachment?: {
     pictureId: string;
@@ -105,7 +123,8 @@ export interface Layer {
   blend: "normal" | "multiply" | "screen";
   shape: Shape;
   assetId?: string;
-  grid: "square" | "hex";
+  grid: keyof typeof gridNames;
+  spiral?: SpiralSettings;
   spacing: number;
   angle: number;
   offsetX: number;

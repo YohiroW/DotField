@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Dice5,
   ChevronDown,
   ChevronRight,
   FilePlus2,
@@ -78,12 +79,19 @@ export function FileMenu({
   onNew,
   onOpen,
   onSave,
+  randomCommand,
 }: {
   onNew: () => void;
   onOpen: () => void;
   onSave: () => void;
+  randomCommand?: {
+    label: string;
+    disabled: boolean;
+    run: (opener: HTMLElement) => void;
+  };
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const focusLastCommand = useRef(false);
   const saveItem = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,6 +107,7 @@ export function FileMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
+          ref={trigger}
           className="gap-1 px-2"
           onKeyDown={(event) => {
             if (event.key === "ArrowUp" && !open) {
@@ -125,6 +134,17 @@ export function FileMenu({
           <FolderOpen />
           {t("Open project")}
         </DropdownMenuItem>
+        {randomCommand && (
+          <DropdownMenuItem
+            disabled={randomCommand.disabled}
+            onSelect={() => {
+              if (trigger.current) randomCommand.run(trigger.current);
+            }}
+          >
+            <Dice5 />
+            <span className="truncate">{randomCommand.label}</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem ref={saveItem} onSelect={onSave}>
           <Save />
           {t("Save project")}
