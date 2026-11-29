@@ -8,7 +8,7 @@ Image processing, rendering, exports, and project storage happen locally in the 
 
 ## Features
 
-- Circle, square, diamond, and custom SVG or transparent PNG pattern cells.
+- Circle, square, diamond, triangle, hexagon, cross, and five-point star cells, plus custom SVG or transparent PNG patterns.
 - Uniform, linear, radial, wave, ring, and noise fields, with independent strength and blending.
 - Square and staggered grids, with controls for spacing, rotation, size, and tone.
 - Reproducible position, rotation, and size variation using a random seed.

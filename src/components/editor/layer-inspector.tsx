@@ -1,3 +1,4 @@
+import { PatternPicker } from "./pattern-picker";
 import { CoordinateParameter } from "./coordinate-parameter";
 import { useContext } from "react";
 import { t, localizedName } from "@/i18n";
@@ -41,46 +42,13 @@ export function LayerInspector({
   return (
     <>
       <InspectorSection title={t("Pattern")} defaultOpen>
-        <ToggleGroup
-          type="single"
-          aria-label={t("Pattern")}
-          className="shape-picker"
-          value={active.shape}
-          onValueChange={(shape) => {
-            if (!shape) return;
-            if (shape === "custom" && !asset) {
-              importPattern();
-              return;
-            }
-            setLayer({ shape: shape as Layer["shape"] });
-          }}
-        >
-          {(["circle", "square", "diamond", "custom"] as const).map((shape) => {
-            const name = t(
-              {
-                circle: "Circle",
-                square: "Square",
-                diamond: "Diamond",
-                custom: "Custom",
-              }[shape],
-            );
-            return (
-              <ToggleGroupItem
-                key={shape}
-                value={shape}
-                title={name}
-                className="flex-col"
-              >
-                {shape === "custom" ? (
-                  <Upload size={18} />
-                ) : (
-                  <i className={"shape-icon " + shape} />
-                )}
-                {name}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
+        <PatternPicker
+          shape={active.shape}
+          assetName={asset?.name}
+          busy={busy}
+          onSelect={(shape) => setLayer({ shape })}
+          onImport={importPattern}
+        />
         <InspectorSection
           nested
           title={t("Pattern library")}

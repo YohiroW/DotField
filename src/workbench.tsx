@@ -1,3 +1,4 @@
+import { PatternThumbnail } from "@/components/editor/pattern-glyph";
 import { SourceComparison } from "@/components/editor/source-comparison";
 import { ArtboardRulers } from "@/components/editor/artboard-rulers";
 import { CircleDot, Columns2, PenLine } from "lucide-react";
@@ -1196,16 +1197,11 @@ export function Workbench() {
                               project.assets.find((a) => a.id === l.assetId)?.data
                             }
                           />
+                        ) : l.shape === "custom" ? (
+                          <div className="dot-pattern" />
                         ) : (
-                          <div
-                            className={
-                              l.shape === "diamond"
-                                ? "diamond-pattern"
-                                : "dot-pattern"
-                            }
-                          />
+                          <PatternThumbnail shape={l.shape} />
                         )}
-
                       </div>
                       <div className="layer-info">
                         <strong>{localizedName(l)}</strong>

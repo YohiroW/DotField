@@ -3,6 +3,7 @@ import { type Project, type Layer, type Asset } from "./model";
 import { type Geometry } from "./engine";
 import { assetImage, assetBox, loadImage } from "./assets";
 import { attachGeometry, attachmentPicture, contourPosition } from "./contour";
+import { polygons, polygonPoints } from "./shapes";
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 function picture(data: string) {
   if (!pictures.has(data)) {
@@ -113,36 +114,26 @@ export async function paint(
         t.drawImage(im, -w / 2, -h / 2, w, h);
         t.restore();
       }
-    } else {
+    } else if (l.shape !== "custom") {
+      const vertices = l.shape === "circle" ? undefined : polygons[l.shape];
       t.beginPath();
       for (const pt of points) {
-        const s = pt.size / 2;
-        if (l.shape === "circle") {
-          t.moveTo(pt.x + s, pt.y);
-          t.arc(pt.x, pt.y, s, 0, Math.PI * 2);
-        } else {
+        if (vertices) {
           const angle = ((l.rotation + pt.rotation) * Math.PI) / 180;
-          const raw =
-            l.shape === "diamond"
-              ? [
-                  [0, -s],
-                  [s, 0],
-                  [0, s],
-                  [-s, 0],
-                ]
-              : [
-                  [-s, -s],
-                  [s, -s],
-                  [s, s],
-                  [-s, s],
-                ];
-          raw.forEach(([x, y], i) => {
-            const xx = pt.x + x * Math.cos(angle) - y * Math.sin(angle),
-              yy = pt.y + x * Math.sin(angle) + y * Math.cos(angle);
-            if (i) t.lineTo(xx, yy);
-            else t.moveTo(xx, yy);
-          });
+          const cos = pt.size * Math.cos(angle);
+          const sin = pt.size * Math.sin(angle);
+          for (let i = 0; i < vertices.length; i++) {
+            const [x, y] = vertices[i];
+            const xx = pt.x + x * cos - y * sin;
+            const yy = pt.y + x * sin + y * cos;
+            if (i === 0) t.moveTo(xx, yy);
+            else t.lineTo(xx, yy);
+          }
           t.closePath();
+        } else {
+          const radius = pt.size / 2;
+          t.moveTo(pt.x + radius, pt.y);
+          t.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
         }
       }
       t.fill();
@@ -232,11 +223,11 @@ export async function exportSvg(p: Project, geometry: Geometry[]) {
       box = "-0.5 -0.5 1 1";
     if (l.shape === "circle")
       content = '<circle r="0.5" fill="' + l.color + '"/>';
-    if (l.shape === "square")
+    else if (l.shape === "square")
       content =
         '<rect x="-0.5" y="-0.5" width="1" height="1" fill="' + l.color + '"/>';
-    if (l.shape === "diamond")
-      content = '<path d="M0 -.5 .5 0 0 .5 -.5 0Z" fill="' + l.color + '"/>';
+    else if (l.shape !== "custom")
+      content = `<polygon points="${polygonPoints(l.shape)}" fill="${l.color}"/>`;
     if (l.shape === "custom" && a) {
       const b = assetBox(a),
         long = Math.max(b.w, b.h);

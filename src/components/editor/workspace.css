@@ -353,8 +353,7 @@
   height: 100%;
   object-fit: contain;
 }
-.dot-pattern,
-.diamond-pattern {
+.dot-pattern {
   width: 44px;
   height: 44px;
   background: radial-gradient(circle, var(--ink) 2px, transparent 2.6px);
@@ -362,8 +361,8 @@
   transform: rotate(-16deg);
   mask-image: linear-gradient(45deg, #000, transparent 110%);
 }
-.diamond-pattern {
-  transform: rotate(45deg);
+.pattern-thumb {
+  mask-image: linear-gradient(45deg, #000, transparent 130%);
 }
 .layer-info,
 .field-info {
@@ -682,20 +681,6 @@
 .inspector-scroll section {
   padding: 18px 20px 20px;
   border-bottom: 1px solid var(--border);
-}
-.shape-icon {
-  width: 13px;
-  height: 13px;
-  display: block;
-  background: currentColor;
-}
-.shape-icon.circle {
-  border-radius: 50%;
-}
-.shape-icon.diamond {
-  width: 11px;
-  height: 11px;
-  transform: rotate(45deg);
 }
 .upload-pattern {
   width: 100%;
@@ -1466,14 +1451,23 @@
   padding: 0 0 0 12px;
   border-inline-start: 1px solid var(--border);
 }
-.shape-picker [data-slot="toggle-group-item"] {
-  min-height: 48px;
-  gap: 6px;
+.pattern-menu {
+  width: var(--radix-dropdown-menu-trigger-width);
 }
-.shape-picker [data-state="on"] {
-  background: var(--control);
+.pattern-menu :is([role="menuitemradio"], [role="menuitem"]) {
+  min-height: 34px;
+  padding-inline: 10px 32px;
+  gap: 12px;
+}
+.pattern-menu [role="menuitemradio"] > span:first-child {
+  left: auto;
+  right: 10px;
   color: var(--ink-accent);
-  box-shadow: var(--lift);
+}
+@media (pointer: coarse) {
+  .pattern-menu :is([role="menuitemradio"], [role="menuitem"]) {
+    min-height: 44px;
+  }
 }
 .picture-actions {
   display: grid;

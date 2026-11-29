@@ -1,5 +1,6 @@
 import { defaultJitter, type Project } from "./model";
 import { cleanSvg, loadImage } from "./assets";
+import { shapeNames } from "./shapes";
 function db(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
     const r = indexedDB.open("halftone-studio", 1);
@@ -224,7 +225,8 @@ export async function validateProject(input: unknown): Promise<Project> {
       "Layer appearance",
     );
     check(
-      ["circle", "square", "diamond", "custom"].includes(l.shape) &&
+      typeof l.shape === "string" &&
+        Object.hasOwn(shapeNames, l.shape) &&
         ["square", "hex"].includes(l.grid),
       "Pattern or grid",
     );

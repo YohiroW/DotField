@@ -1,3 +1,5 @@
+import type { Shape } from "./shapes";
+
 export type FieldKind =
   | "uniform"
   | "linear"
@@ -101,7 +103,7 @@ export interface Layer {
   color: string;
   opacity: number;
   blend: "normal" | "multiply" | "screen";
-  shape: "circle" | "square" | "diamond" | "custom";
+  shape: Shape;
   assetId?: string;
   grid: "square" | "hex";
   spacing: number;
