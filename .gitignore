@@ -5,6 +5,12 @@ dist/
 test-results/
 playwright-report/
 
+# Local documentation, references, and design work
+/docs/
+/ref/
+/.impeccable/
+/work/
+
 # Local environment and logs
 .env
 .env.*
